@@ -16,7 +16,7 @@ class Accounts(unittest.TestCase):
         db = patch.object(a, 'DB', Path(tmp.name)/'test.sqlite')
         db.start()
         self.addCleanup(db.stop)
-        env = patch.dict(os.environ, {f'LAMP_{p}_CLIENT_{k}':'demo'
+        env = patch.dict(os.environ, {f'GRACE_PATH_{p}_CLIENT_{k}':'demo'
                          for p in ['LINE','GOOGLE'] for k in ['ID','SECRET']})
         env.start()
         self.addCleanup(env.stop)
@@ -31,7 +31,7 @@ class Accounts(unittest.TestCase):
         return query['state'][0], browser
 
     def test_disabled(self):
-        with patch.dict(os.environ,LAMP_LINE_CLIENT_SECRET=''):
+        with patch.dict(os.environ,GRACE_PATH_LINE_CLIENT_SECRET=''):
             self.assertEqual(a.enabled(),['google'])
             with self.assertRaises(ValueError):
                 self.flow('line')

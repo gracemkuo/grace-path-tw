@@ -17,7 +17,7 @@ def mock(endpoint,data=None,bearer=None):
 if __name__=='__main__':
     for p in ('GOOGLE','LINE'):
         for field in ('CLIENT_ID','CLIENT_SECRET'):
-            os.environ['LAMP_'+p+'_'+field]='demo'
+            os.environ['GRACE_PATH_'+p+'_'+field]='demo'
     accounts.request_json=mock
     with tempfile.TemporaryDirectory() as tmp, server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler) as site:
         accounts.DB=Path(tmp)/'test.db'

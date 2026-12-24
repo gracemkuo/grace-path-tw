@@ -1,5 +1,6 @@
 """Loopback-only OAuth and account-scoped progress. No provider tokens on disk."""
 import base64
+from settings import data_dir, setting
 import contextlib
 import datetime
 import hashlib
@@ -18,7 +19,7 @@ PROVIDERS = {
     'line': ('https://access.line.me/oauth2/v2.1/authorize', 'https://api.line.me/oauth2/v2.1/token'),
     'google': ('https://accounts.google.com/o/oauth2/v2/auth', 'https://oauth2.googleapis.com/token'),
 }
-ROOT = Path(os.getenv('LOCALAPPDATA') or Path.home()) / 'LittleLamp'
+ROOT = data_dir(Path(os.getenv('LOCALAPPDATA') or Path.home()))
 DB = ROOT / 'progress.sqlite3'
 pending, sessions = {}, {}
 lock = threading.Lock()
@@ -26,7 +27,7 @@ catalog = json.loads(Path(__file__).with_name('checklists.js').read_text('utf8')
 
 
 def credentials(provider):
-    return tuple(os.getenv('LAMP_' + provider.upper() + '_' + k, '').strip()
+    return tuple(setting(provider.upper() + '_' + k).strip()
                  for k in ('CLIENT_ID', 'CLIENT_SECRET'))
 
 
@@ -175,26 +176,26 @@ def callback(h):
     query = url.parse_qs(path.query)
     try:
         provider = path.path.split('/')[2]
-        sid = finish(provider, query['state'][0], cookie(h,'lamp_flow'), query['code'][0], cookie(h,'lamp_session'))
+        sid = finish(provider, query['state'][0], cookie(h,'grace_path_flow'), query['code'][0], cookie(h,'grace_path_session'))
     except Exception:
         return respond(h,'登入未完成。請關閉此視窗，回到原頁重試。',html=True)
     respond(h,'登入完成，請回原頁確認進度。<script>window.close()</script>',
-            'lamp_session='+sid+'; Max-Age=3600',True)
+            'grace_path_session='+sid+'; Max-Age=3600',True)
 
 
 def account(h, host, payload):
     action = payload['action']
-    sid = digest(cookie(h,'lamp_session'))
+    sid = digest(cookie(h,'grace_path_session'))
     with lock:
         prune()
         session = sessions.get(sid)
         if action == 'logout':
             sessions.pop(sid,None)
-            return respond(h,{},'lamp_session=; Max-Age=0')
+            return respond(h,{},'grace_path_session=; Max-Age=0')
     if action == 'start':
         provider = payload['provider']
         target, flow = start(provider, 'http://'+host+'/auth/'+provider+'/callback')
-        return respond(h,dict(url=target),'lamp_flow='+flow+'; Max-Age=600')
+        return respond(h,dict(url=target),'grace_path_flow='+flow+'; Max-Age=600')
     if action == 'status':
         return respond(h,dict(providers=enabled(),provider=session[2] if session else '',
                               session=sid if session else ''))

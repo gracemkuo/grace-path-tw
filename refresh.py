@@ -3,7 +3,7 @@ from pathlib import Path
 root=Path(__file__).resolve().parent
 def read(f):return json.loads((root/f).read_text('utf8').split('=',1)[1])
 def get(url):
- req=urllib.request.Request(url,headers={'User-Agent':'LampResourceCheck/0.2'})
+ req=urllib.request.Request(url,headers={'User-Agent':'GracePathResourceCheck/0.2'})
  with urllib.request.urlopen(req,timeout=8) as r:
   if urllib.parse.urlsplit(r.url).hostname!=urllib.parse.urlsplit(url).hostname:raise ValueError('redirect')
   return r.read(3000000).decode('utf8','replace')
@@ -15,11 +15,11 @@ def scan(group):
   except urllib.error.HTTPError as e:
    if e.code!=404:raise
    rb.parse([])
-  delay=max(1,rb.crawl_delay('LampResourceCheck') or 0)
+  delay=max(1,rb.crawl_delay('GracePathResourceCheck') or 0)
  except Exception:return {u:{'state':'無法確認抓取規則'} for u in urls}
  results={}
  for u in urls:
-  if not rb.can_fetch('LampResourceCheck',u) or delay>15:
+  if not rb.can_fetch('GracePathResourceCheck',u) or delay>15:
    results[u]={'state':'請手查來源'};continue
   time.sleep(delay)
   try:

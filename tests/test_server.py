@@ -64,17 +64,17 @@ class LocalService(unittest.TestCase):
         self.assertEqual(403, self.request("/ocr", b"x", Origin="http://" + server.host)[0])
 
     def test_ocr_rejects_non_image(self):
-        hdr = {"Origin": "http://" + server.host, "X-Lamp": "1"}
+        hdr = {"Origin": "http://" + server.host, "X-Grace-Path": "1"}
         self.assertEqual(415, self.request("/ocr", b"not a photograph", **hdr)[0])
 
     def test_local_fallback(self):
-        hdr = {"Origin": "http://" + server.host, "X-Lamp": "1"}
-        with patch.dict(os.environ, {"LAMP_MODEL": ""}):
+        hdr = {"Origin": "http://" + server.host, "X-Grace-Path": "1"}
+        with patch.dict(os.environ, {"GRACE_PATH_MODEL": ""}):
             self.assertEqual((200, b"[]"), self.request("/classify", b"test", **hdr))
             self.assertFalse(json.loads(self.request("/config")[1])["model"])
 
     def test_agent_contract(self):
-        hdr = {"Origin": "http://" + server.host, "X-Lamp": "1"}
+        hdr = {"Origin": "http://" + server.host, "X-Grace-Path": "1"}
         with patch.object(server.engine,"available",False):
             payload = json.dumps({"text":"房東漲房租"}).encode()
             status, body = self.request("/agent",payload,**hdr)

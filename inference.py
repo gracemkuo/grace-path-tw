@@ -1,5 +1,6 @@
 """Private loopback model process. No shell, remote endpoint or model-controlled URLs."""
 import json
+from settings import data_dir, setting
 import os
 from pathlib import Path
 import secrets
@@ -9,8 +10,8 @@ import threading
 import time
 import urllib.request
 
-DEFAULT_DIR = Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache")) / "LittleLamp"
-DIRECTORY = Path(os.environ.get("LAMP_RUNTIME", DEFAULT_DIR))
+DEFAULT_DIR = data_dir(Path(os.environ.get("LOCALAPPDATA", Path.home() / ".cache")))
+DIRECTORY = Path(setting("RUNTIME", DEFAULT_DIR))
 
 
 class LocalModel:

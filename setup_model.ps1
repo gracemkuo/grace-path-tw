@@ -1,8 +1,9 @@
 # Optional pinned Windows x64 runtime. Only install into a new directory.
 $ErrorActionPreference = 'Stop'
-$target = Join-Path $env:LOCALAPPDATA 'LittleLamp'
-if (Test-Path -LiteralPath $target) { throw 'LittleLamp already exists. Check the existing install before continuing.' }
-$stage = Join-Path $env:TEMP ('lamp-' + [guid]::NewGuid())
+$target = Join-Path $env:LOCALAPPDATA 'GracePath'
+if (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'LittleLamp')) { throw 'Existing installation detected. Reuse it or rename its folder to GracePath before setup.' }
+if (Test-Path -LiteralPath $target) { throw 'GracePath already exists. Check the existing install before continuing.' }
+$stage = Join-Path $env:TEMP ('grace-path-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $stage | Out-Null
 $zip = Join-Path $stage 'llama.zip'
 $model = Join-Path $stage 'model.gguf'
