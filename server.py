@@ -10,7 +10,7 @@ engine=model.LocalModel()
 atexit.register(engine.close)
 root=Path(__file__).resolve().parent
 # 只有列在這裡的檔案能從瀏覽器讀取
-WEB=['index.html','app.js','chat.js','story.js','save.js','style.css','companions.png','logo.svg','feedback.js']
+WEB=['index.html','app.js','chat.js','story.js','save.js','style.css','companions.png','feedback.js']
 DATA=['safety.js','fallback.js','resources.js','status.js','checklists.js','docguide.js']
 PUBLIC={**{n:root/'web'/n for n in WEB},**{'data/'+n:root/'data'/n for n in DATA}}
 TYPES={'html':'text/html','css':'text/css','js':'text/javascript','png':'image/png','svg':'image/svg+xml'}
