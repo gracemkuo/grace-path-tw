@@ -56,7 +56,7 @@ function presentAnswer(text,answer){
   const prompt=answer.question?'<h3>'+E(answer.question)+'</h3>'+answer.answers.map(x=>B(x,'ask('+JSON.stringify(x)+')')).join(''):''
   const check=Object.entries(suggestion).map(([id,rows])=>'<article><b>'+E(pick(id).name)+' · '+rows.length+' 項核對事項</b><ul>'+
    rows.map(item=>'<li>'+E(item.label.split('｜')[0])+(item.blocked?'（需要協助）':'')+'</li>').join('')+'</ul>'+
-   B('加入我的申請',"acceptPlan('"+id+"')",'primary')+' <a target="_blank" rel="noreferrer" href="'+pick(id).url+'">核對來源 ↗</a></article>').join('')
+   B('加入我的申請',"acceptPlan('"+id+"')",'primary')+' '+sourceLink(pick(id),'核對來源')+'</article>').join('')
   for(let i=0;i<ctx.length;i++)if(ctx[i].includes('<!--actions-->'))ctx[i]=ctx[i].includes('小路整理的文件清單')?'':ctx[i].split('<!--actions-->')[0]+'</div>'
   ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response.trim())+(first?lead(first,false):'')+'<!--actions-->'+prompt+(['place','county'].includes(answer.state.pending)?'':suggestionsFor(matches))+' '+A('找真人','human')+'</div>')
   if(check)ctx.push('<div class="reply"><h2>小路整理的文件清單</h2><!--actions-->'+check+'</div>')

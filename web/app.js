@@ -125,11 +125,37 @@ async function ask(s){
 }
 const upcoming=r=>r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':''
 const prepareButton=r=>B(plans[r.id]?'查看我的申請':'加入我的申請',"selectPlan('"+r.id+"')")
-const sourceNote=r=>'<small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small>'
+function sourceLink(r,label,primary=false){
+ const mode=r.linkMode
+ if(mode && mode!=='pdf' && mode!=='rent')
+  return B('查看說明與聯絡方式','showSource('+JSON.stringify(r.id)+')',primary?'primary':'')
+ const url=mode==='rent'?'https://www.nlma.gov.tw/ch/legislation/regsearch/7243':r.url
+ const text=mode==='pdf'?'開啟來源 PDF（可能下載）':mode==='rent'?'看國土署公告':label
+ return '<a '+(primary?'class="btn primary" ':'')+'target="_blank" rel="noopener noreferrer" href="'+E(url)+'">'+E(text)+' ↗</a>'
+}
+function showSource(id){
+ const r=pick(id),dlg=document.createElement('dialog')
+ const warning={
+  ssl:'來源網站的安全憑證未通過檢查，暫停連結。',
+  verify:'來源網站可能需要瀏覽器驗證。',
+  retry:'上次檢查時無法確認來源頁面能正常顯示。'
+ }[r.linkMode]
+ const phone=r.phone||'1957'
+ dlg.setAttribute('aria-label',r.name)
+ dlg.innerHTML='<form method="dialog"><button autofocus>關閉</button></form><h2>'+E(r.name)+'</h2><p>'+E(r.provider)+' ／ '+E(r.scope)+'</p>'+
+  '<p>'+warning+' 以下是本站整理的資料，請向受理單位確認最新規定。</p>'+
+  (expired(r)?'<p>資料可能已過期，請先確認受理時間。</p>':'<p>'+upcoming(r)+E(r.who)+'</p><p>'+E(r.amount)+'</p>')+
+  '<p>'+E(r.action)+'</p><a class="btn primary" href="tel:'+E(phone)+'">撥打 '+E(phone)+(r.phone?'':' 福利諮詢')+'</a>'+
+  (r.linkMode==='ssl'?'':' <a target="_blank" rel="noopener noreferrer" href="'+E(r.url)+'">嘗試開啟原始來源 ↗</a>')
+ dlg.addEventListener('close',()=>dlg.remove(),{once:true})
+ document.body.appendChild(dlg)
+ dlg.showModal()
+}
+const sourceNote=r=>'<small>'+sourceLink(r,'查看來源')+'　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small>'
 // 小路回覆裡最相關的一項：先看到名稱、怎麼問和電話，其餘收在詳細說明。
 function lead(r,prepare){
  return '<p>'+(r.phone?'可以先打這支電話問。':'可以先了解這一項。')+'符不符合，由承辦單位確認。</p><article class="resource-card lead"><h3>'+r.name+'</h3><small>'+r.provider+' ／ '+r.scope+'</small><p>'+upcoming(r)+r.amount+'<br>'+r.action+'</p>'+
- (r.phone?'<a class="btn primary" href="tel:'+r.phone+'">撥打 '+r.phone+'</a>':'<a class="btn primary" target="_blank" rel="noreferrer" href="'+r.url+'">看官方說明 ↗</a>')+(prepare?prepareButton(r):'')+
+ (r.phone?'<a class="btn primary" href="tel:'+r.phone+'">撥打 '+r.phone+'</a>':sourceLink(r,'看官方說明',true))+(prepare?prepareButton(r):'')+
  '<details><summary>看詳細說明</summary><p><b>誰可以問</b>　'+r.who+'</p>'+quickAsk(r)+sourceNote(r)+'</details></article>'
 }
 function card(r){
@@ -438,7 +464,7 @@ function monitor(){
  '<p>另外有程式幫忙看網頁有沒有改過。網頁沒有變動，不代表福利一定還在，申請前請再問一次。</p><p>程式最近一次檢查　'+E(audit.date.replace('T',' '))+'</p><h2>所有來源</h2>'+
  order.filter(s=>byState.has(s)).map(s=>'<details class="bundle"><summary>'+s+'（'+byState.get(s).length+'）</summary>'+byState.get(s).map(url=>{
   const rows=pages.get(url),checked=rows.map(r=>r.checked).sort()[0]
-  return '<article><a href="'+E(url)+'" target="_blank" rel="noreferrer">'+E(rows[0].name)+' ↗</a>'+(rows.length>1?'<small>　等 '+rows.length+' 項</small>':'')+'<br><small>'+E(rows[0].provider)+'　查閱 '+checked+'</small></article>'
+  return '<article>'+E(rows[0].name)+'　'+sourceLink(rows[0],'查看來源')+(rows.length>1?'<small>　等 '+rows.length+' 項</small>':'')+'<br><small>'+E(rows[0].provider)+'　查閱 '+checked+'</small></article>'
  }).join('')+'</details>').join('')
 }
 if(online)fetch('/config').then(r=>r.json()).then(x=>{model=x.model;$('mode').textContent=x.agent?'本機 AI · 試用中':'本機規則模式'}).catch(()=>{})

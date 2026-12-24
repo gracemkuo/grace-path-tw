@@ -88,7 +88,7 @@ function later(btn){
 function docs(id){
  if(!id){settle();id=current}
  const r=pick(id),tel=r.phone||resources.find(x=>x.type==='窗口'&&x.scope===r.scope&&x.id.endsWith('win'))?.phone||'1957'
- let head='<h3 aria-label="'+E(r.name)+'準備文件">準備文件</h3><a target="_blank" rel="noreferrer" href="'+E(r.url)+'">主管機關說明 ↗</a>'
+ let head='<h3 aria-label="'+E(r.name)+'準備文件">準備文件</h3>'+sourceLink(r,'主管機關說明')
  if(expired(r))return head+'<p>資料待重新確認，請先查原始公告。</p>'+quickAsk(r)
  if(!lists[id])head+='<p><small>這是一般準備清單，還沒有逐項核對官方規定，未必每樣都要。可先打 <a href="tel:'+E(tel)+'">'+E(tel)+'</a> 確認。</small></p>'
  else head+='<p><small>請勾選已備妥的文件。實際要求請向受理單位確認。</small></p>'

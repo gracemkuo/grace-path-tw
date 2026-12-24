@@ -525,3 +525,21 @@ test('the footer shows visits only when a real number comes back',async()=>{
     assert.equal(notes.length,0);
   }
 });
+test('resource links handle downloads, inaccessible pages and certificate failures',()=>{
+  const {run}=load();
+  run("document.createElement=()=>({addEventListener(){},setAttribute(){},showModal(){this.open=true}});document.body={appendChild(el){window.popup=el}}");
+  for(const r of run('resources')){
+    const id=JSON.stringify(r.id);
+    const html=run("sourceLink(pick("+id+"),'source',true)");
+    if(!r.linkMode) assert.match(html,/href="https?:/);
+    else if(r.linkMode==='pdf') assert.match(html,/PDF/);
+    else if(r.linkMode==='rent') assert.match(html,/nlma.gov.tw/);
+    else {
+      assert.match(html,/showSource/);
+      run("showSource("+id+")");
+      assert.ok(run('popup.open'));
+      assert.match(run('popup.innerHTML'),/tel:/);
+      if(r.linkMode==='ssl') assert.doesNotMatch(run('popup.innerHTML'),/https:/);
+    }
+  }
+});
