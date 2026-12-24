@@ -6,7 +6,7 @@ function restart(){
 }
 function home(){
   const composer = '<form id="say" onsubmit="ask(document.getElementById(\'msg\').value);return false">'+
-    '<textarea id="msg" aria-label="描述近況" placeholder="例如，我最近失業了，還要照顧兩個孩子…" maxlength="500" rows="2" required></textarea>'+
+    '<textarea id="msg" aria-label="描述近況" placeholder="想到什麼就說什麼，例如：房租快繳不出來，不知道能找誰…" maxlength="500" rows="2" required></textarea>'+
     '<div class="sendrow"><span id="wait" role="status">'+(pendingRequest?'正在查詢資料…':'只用虛構情境，請勿輸入個資')+'</span><button class="primary" '+(pendingRequest?'disabled':'')+'>陪我找下一步 →</button></div></form>'
   const intro='<div class="intro"><div><div class="eyebrow">我是小路，陪你找福利</div><h1>最近，還好嗎？</h1><p>說說你遇到的困難，不用先知道補助叫什麼。</p>'+composer+'</div>'+companions()+trail()+'</div>'
   const dialogue='<div class="conversation"><div class="chathead"><h2>和小路聊聊</h2>'+B('重新聊','restart()')+'</div>'+ctx.join('')+composer+'</div>'
