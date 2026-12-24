@@ -57,7 +57,20 @@ img{max-width:100%;max-height:350px}
 #tools{display:flex;flex-wrap:wrap;gap:8px}
 #tools select{flex:1}
 .picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.picker label:last-child{grid-column:1/-1}
+.picker>label:last-of-type,.picker>p{grid-column:1/-1}
+#new-plan .picker{gap:16px;margin-top:12px}
+#new-plan label{margin:0;min-width:0}
+#new-plan select{margin-top:4px}
+#new-plan .primary{
+ grid-column:1/-1;place-self:center end;display:inline-flex;align-items:center;justify-content:center;
+ gap:10px;margin:4px 0 0;padding:10px 24px;line-height:1.5;border-radius:28px;text-align:center
+}
+#new-plan .primary::before{
+ content:"";width:16px;height:16px;
+ background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,
+            linear-gradient(currentColor,currentColor) center/2px 100% no-repeat
+}
+@media(max-width:520px){#new-plan .primary{width:100%}}
 .picker select{display:block;width:100%}
 #groups{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
 #groups button{margin:0;padding:7px 13px;font-weight:500}

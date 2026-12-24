@@ -134,7 +134,7 @@ const localFirst=rows=>{const last=r=>(r.scope==='全臺')===counties.includes(s
 const preparable=()=>localFirst(resources.filter(r=>canPrepare(r)&&!expired(r)&&inScope(r)&&(group==='全部對象'||r.group.split(' ').includes(group))))
 function narrow(){const ids=preparable().map(r=>r.id);if(ids.length&&!ids.includes(current))current=ids.includes(usual())?usual():ids[0];render()}
 function picker(adding=false){
- const rows=preparable();if(!rows.some(r=>r.id===current))rows.unshift(pick(current))
+ const rows=preparable();if(!adding&&!rows.some(r=>r.id===current))rows.unshift(pick(current))
  return '<div class="picker"><label>縣市<select id="pick-scope" aria-label="縣市" onchange="scope=this.value;updatePicker()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select id="pick-group" aria-label="對象" onchange="group=this.value;updatePicker()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select id="pick-item" aria-label="選擇申請項目" onchange="chooseItem(this.value)">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+(adding?(rows.length?B('加入我的申請',"selectPlan($('pick-item').value)",'primary'):'<p>這個篩選條件沒有可加入的項目，請換個地區或對象。</p>'):'')+'</div>'}
 function updatePicker(){
  if(page!=='track')return narrow()
