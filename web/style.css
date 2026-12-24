@@ -8,7 +8,7 @@ header,nav,.sendrow,.chathead,footer{display:flex;align-items:center;justify-con
 header{flex-wrap:wrap;padding:21px 0;border-bottom:1px solid var(--line)}
 a{color:var(--rust);text-underline-offset:4px}
 .brand{font:bold 29px var(--serif);letter-spacing:3px;line-height:1.2;flex:none;white-space:nowrap}
-.brand span{display:block;font:15px/1.4 Georgia,serif;letter-spacing:2.6px;color:var(--muted)}
+.brand span{display:block;font:15px/1.4 var(--serif);letter-spacing:2.6px;color:var(--muted)}
 header a{text-decoration:none}
 .phone{border:1px solid #c47d59;border-radius:25px;padding:7px 15px;font-size:1.125rem}
 nav{gap:clamp(6px,1vw,14px);flex-wrap:wrap;justify-content:center}
@@ -22,7 +22,7 @@ section{margin:38px auto;max-width:800px;overflow-wrap:anywhere}
 .eyebrow{font-size:1.125rem;font-weight:bold;color:var(--rust);letter-spacing:2px}
 h1,h2,h3,p{margin:0 0 14px}
 h1{font-size:clamp(27px,4vw,46px);line-height:1.35}
-.intro h1{font:700 clamp(36px,4.3vw,58px)/1.35 var(--serif);letter-spacing:1px;margin:6px 0 10px}
+.intro h1{font:700 clamp(36px,4.3vw,58px)/1.35 var(--sans);letter-spacing:1px;margin:6px 0 10px}
 h2{font-size:1.5rem;margin:22px 0 12px}
 h3{font-size:1.25rem;margin:10px 0}
 small,footer,#wait{font-size:1rem;color:var(--muted)}
@@ -73,7 +73,6 @@ button,.btn,input,textarea,select,dialog,.grid button,.reply,.user,.note,.store,
 #say textarea{resize:none;padding:6px;min-height:78px}
 .sendrow{flex-wrap:wrap;gap:8px}
 .intro{position:relative;margin-bottom:54px}
-.intro h1,.brand,h2{font-family:var(--serif)}
 .friends{position:relative;isolation:isolate;max-height:none}
 .friends:before{content:"";position:absolute;inset:9% 3% 5%;background:#f9e7c9;border-radius:100% 60% 78% 48%;z-index:-1}
 .friends svg,.trail{display:block;width:100%;overflow:visible}
@@ -124,7 +123,7 @@ button:disabled{opacity:.65;cursor:not-allowed}
 /* --- 無障礙與元件 --- */
 button,.btn,.phone{min-height:48px}
 nav a{padding:12px 6px;min-height:48px;display:inline-flex;align-items:center}
-.brand{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0}
+.brand{display:inline-flex;flex-direction:column;align-items:center;text-align:center;gap:0}
 .brand img{width:40px;height:40px;flex:none}
 .resource-card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--rust);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
 .resource-card h3{margin-top:4px}
@@ -183,8 +182,7 @@ section.page-in{animation:pageIn .18s ease-out}
 .beliefs h3{margin:0 0 6px;color:var(--rust)}
 .beliefs p{margin:0}
 section.about h2{margin-top:36px}
-section.about h1{font-family:var(--serif)}
-blockquote{margin:0 0 16px;padding:18px 22px;background:#fbe6c8;border-radius:20px;font:20px/1.7 var(--serif)}
+blockquote{margin:0 0 16px;padding:18px 22px;background:#fbe6c8;border-radius:20px}
 cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
 #feedback .btn{display:block;text-align:center;margin:10px 0}
 #feedback form{text-align:right}
