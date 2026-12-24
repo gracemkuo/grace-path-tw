@@ -17,11 +17,16 @@ function clearAll(){if(confirm('清除本頁進度與此瀏覽器的交接紀錄
 function go(n){if(location.hash==='#'+n)render();else location.hash=n}
 function render(){
  if(pendingRequest){version++;pendingRequest=false}
+ const prev=page,active=document.activeElement,fid=active&&active.id,sel=active&&'selectionStart' in active?[active.selectionStart,active.selectionEnd]:null,y=window.scrollY||0
  page=location.hash.slice(1)||'home';if(!Object.hasOwn(pages,page)&&!['desk','audit'].includes(page))page='home'
+ const same=prev===page
  $('menu').innerHTML=Object.entries(pages).map(([id,title])=>'<a class="'+(id===page?'on':'')+'" href="#'+id+'">'+title+'</a>').join('')
- $('screen').className=page
+ $('screen').className=page+(same?'':' page-in')
  $('screen').innerHTML=({home,find,docs,letter:notice,human:()=>handoff(false),desk:()=>handoff(true),track,audit:monitor})[page]()
- if(page==='find')filterList();if(page==='letter'&&letter)parseNotice();window.scrollTo(0,0)
+ if(page==='find')filterList();if(page==='letter'&&letter)parseNotice()
+ if(!same){window.scrollTo(0,0);return}
+ window.scrollTo(0,y)
+ if(fid){const el=$(fid);if(el&&el.focus){el.focus({preventScroll:true});if(sel&&el.setSelectionRange)try{el.setSelectionRange(sel[0],sel[1])}catch{}}}
 }
 const toolset={classify(s){
  let hits=[];for(let [r,k] of [[/尿布|奶粉|食物銀行|物資/,'food help'],[/電費|水費|瓦斯|[停斷][水電]/,'urgent help'],[/助聽器|輔具|輪椅/,'aid discard'],[/學貸|就學貸款/,'loan'],[/失智|走丟|走失/,'dementia care'],[/發展遲緩|早療|早期療育/,'earlytpe childhealth'],[/移工|欠薪|(?:沒|不)(?:有)?(?:給|發|付)(?:我)?(?:薪|工資)/,'labor wage'],[/房租|租金|房東|租屋/,'rent'],[/懷孕|孕婦|生產|產檢|生孩子/,'birth prenatal preg'],[/喪葬|過世|往生/,'funeralnat survivor laborsurvivor'],[/職災|工傷|上班受傷/,'injury'],[/健保費|欠健保/,'nhihelp'],[/憂鬱|失眠|心情/,'calm talk15'],[/原住民/,'indigpension indigedu'],[/榮民/,'vet'],[/老農|農民|漁民/,'farmer farmins'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒有?錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/長輩|長照|失能|照顧|老人|中風|臥床|看護/,'care carer elder oldpension ltcpay'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外籍/,'foreign']])if(r.test(s))hits.push(...k.split(' '));return hits},
@@ -39,7 +44,7 @@ async function post(endpoint,b){const r=await fetch('/'+endpoint,{method:'POST',
 // 危機規則在 data/safety.js，與 services/agent/loop.py 共用。寧可多提醒，不可漏掉。
 // 1957 每天 8 時到 22 時（臺灣時間）有人接。
 const closed1957=()=>{const h=new Date(Date.now()+8*36e5).getUTCHours();return h<8||h>=22}
-const urgentNote=()=>'<div class="note"><b>先處理今天的食物和住處</b>\n'+(closed1957()?
+const urgentNote=()=>'<div class="note danger"><b>先處理今天的食物和住處</b>\n'+(closed1957()?
  '福利諮詢專線 <a href="tel:1957">1957</a> 每天 8 時到 22 時有人接，現在還沒開。\n<b>今晚可以先這樣做</b>\n・身體很不舒服、餓到沒力氣或快昏倒，撥 <a href="tel:119">119</a>。\n・沒有安全的地方過夜，撥 <a href="tel:110">110</a> 或到最近的派出所，請警察協助。各地能提供的幫忙不同，先說清楚你今晚沒有地方去。\n<b>早上 8 時後</b>\n撥 1957，說「我沒有東西吃」或「我沒有地方住」，請對方轉介急難救助和食物銀行。':
  '現在就可以撥 <a href="tel:1957">1957</a>（每天 8 時到 22 時），說「我沒有東西吃」或「我沒有地方住」，請對方轉介急難救助和食物銀行。不必先備齊申請文件。\n22 時以後，身體不舒服撥 <a href="tel:119">119</a>，沒有安全的地方過夜撥 <a href="tel:110">110</a>。')+'</div>'
 const crisis=s=>Object.keys(safetyRules).filter(k=>safetyRules[k].some(p=>new RegExp(p).test(s.replace(/\s/g,''))))
@@ -70,8 +75,8 @@ async function ask(s){
  if(district)ids.unshift(district.id)
  topics=[...new Set([...ids,...topics])]
  let rr=toolset.nearby(toolset.search(topics),topics),out=''
- if(selfharm)out='<div class="note">謝謝你願意說出來。你的安全比任何申請都重要。現在就可以撥 <a href="tel:1925">1925</a> 安心專線，24 小時免付費，有人會聽你說，也可以撥生命線 <a href="tel:1995">1995</a>。如果已經受傷，或怕自己會馬上做出傷害自己的事，請撥 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>，並請身邊的人陪著你。</div>'
- if(danger)out+='<div class="note">請先到安全處。有立即危險請撥 <a href="tel:110">110</a> 或 <a href="tel:119">119</a>，保護求助可撥 <a href="tel:113">113</a>。不必等線上回覆。</div>'
+ if(selfharm)out='<div class="note danger">謝謝你願意說出來。你的安全比任何申請都重要。現在就可以撥 <a href="tel:1925">1925</a> 安心專線，24 小時免付費，有人會聽你說，也可以撥生命線 <a href="tel:1995">1995</a>。如果已經受傷，或怕自己會馬上做出傷害自己的事，請撥 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>，並請身邊的人陪著你。</div>'
+ if(danger)out+='<div class="note danger">請先到安全處。有立即危險請撥 <a href="tel:110">110</a> 或 <a href="tel:119">119</a>，保護求助可撥 <a href="tel:113">113</a>。不必等線上回覆。</div>'
  if(urgent)out+=urgentNote()+B('查社福中心',"searchFor('社工')")
  if(doc)out+=A('拍照或讀取通知','letter','primary')
  if(/失聯|拿不到|無法取得/.test(s))out+='<p>若聯絡親人有風險，請先保護自己。可以請承辦人說明能否查調，或如何陳述難以取得證明的原因。</p>'
@@ -92,7 +97,7 @@ async function ask(s){
 }
 function card(r){
  let old=expired(r)
- return '<article><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?'已截止或待重新確認，請先查原始頁面。':(r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':'')+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone&&!old?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(canPrepare(r)&&!old?B('核對文件',"selectPlan('"+r.id+"')"):'')+B('請顧問協助',"requestHelp('"+r.id+"')")+'<br><small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small></article>'
+ return '<article class="resource-card"><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?'已截止或待重新確認，請先查原始頁面。':(r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':'')+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone&&!old?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(canPrepare(r)&&!old?B('核對文件',"selectPlan('"+r.id+"')"):'')+B('請顧問協助',"requestHelp('"+r.id+"')")+'<br><small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small></article>'
 }
 function requestHelp(id){draft='我想詢問「'+pick(id).name+'」，請問第一步怎麼做？';go('human')}
 function find(){return '<h1>找福利與服務</h1><input value="'+E(q)+'" id="keyword" placeholder="試試 1957、租屋、文山、家扶" aria-label="搜尋" oninput="q=this.value;filterList()"><div id="tools"><select aria-label="地區" onchange="scope=this.value;chosen=\'\';filterList()">'+options(['全部地區','僅全臺',...counties],scope)+'</select><select aria-label="類型" onchange="kind=this.value;filterList()">'+options(['全部類型','政府','專線','民間','窗口','索引'],kind)+'</select>'+B('重設',"searchFor('')")+'</div><h2>你想幫誰找？</h2><div id="groups">'+groups.map(g=>'<button aria-pressed="'+(g===group)+'" onclick="pickGroup(\''+g+'\')">'+g+'</button>').join('')+'</div><p><small>收錄 '+resources.length+' 筆，不是全部福利。選了縣市，會先列當地項目，再列全臺項目。沒看到的加碼，請問戶籍地公所或 1957。免費諮詢另有標示，其他電話費及服務條件請洽各單位。</small></p><div id="matches"></div>'}
@@ -118,7 +123,7 @@ const preparable=()=>localFirst(resources.filter(r=>canPrepare(r)&&!expired(r)&&
 function narrow(){const ids=preparable().map(r=>r.id);if(ids.length&&!ids.includes(current))current=ids.includes(usual())?usual():ids[0];render()}
 function picker(){
  const rows=preparable();if(!rows.some(r=>r.id===current))rows.unshift(pick(current))
- return '<div class="picker"><label>縣市<select aria-label="縣市" onchange="scope=this.value;narrow()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select aria-label="對象" onchange="group=this.value;narrow()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select aria-label="選擇申請項目" onchange="current=chosen=this.value;render()">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label></div>'}
+ return '<div class="picker"><label>縣市<select id="pick-scope" aria-label="縣市" onchange="scope=this.value;narrow()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select id="pick-group" aria-label="對象" onchange="group=this.value;narrow()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select id="pick-item" aria-label="選擇申請項目" onchange="current=chosen=this.value;render()">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label></div>'}
 function entries(){
  let a=[...itemsFor(current)]
  if(['low','mid'].includes(current))conditional.forEach((item,i)=>{if(flags[i+1])a.push(item)})
@@ -132,8 +137,21 @@ function docs(){settle();let r=pick(current),d=plans[current]||{items:{}},local=
  if(local)head+='<p>請只勾選確定的情況。</p>'+conditions.map((x,i)=>'<label><input type="checkbox" '+(flags[i]?'checked':'')+' onchange="flags['+i+']=this.checked;render()">'+x+'</label>').join('')
  if(local&&!flags[0])return head+'<div class="note">不確定戶籍或住在外縣市？請先向 1957 確認受理地區，避免準備錯誤資料。</div>'+A('查詢全臺資源','find')+A('找真人','human')
  let count=items.filter(x=>d.items[x]===1).length
- return head+'<h2>已核對 '+count+' / '+items.length+' 項</h2><progress value="'+count+'" max="'+items.length+'"></progress><p>這是自我核對用的起始清單，實際應備文件由受理單位確認。</p>'+items.map((x,i)=>{let [n,h]=x.split('｜');return '<article><label><input type="checkbox" '+(d.items[x]===1?'checked':'')+' onchange="mark('+i+',this.checked?1:0)"><b>'+n+'</b></label><p>'+h+'</p>'+B(d.items[x]===2?'取消受阻':'我拿不到這份文件','mark('+i+','+(d.items[x]===2?0:2)+')')+(d.items[x]===2?'<div class="note">'+scriptFor(x)+'</div>'+B('帶著問題找真人','draft=scriptFor(entries()['+i+']);go("human")','primary'):'')+'</article>'}).join('')+B('列印清單','print()')+A('看公文','letter')+A('記下進度','track','primary')}
-function mark(i,v){const y=window.scrollY;plan().items[entries()[i]]=v;render();window.scrollTo(0,y);if(v===1&&document.querySelector)celebrate(i)}
+ return head+'<h2 id="doc-count">已核對 '+count+' / '+items.length+' 項</h2><progress id="doc-progress" value="'+count+'" max="'+items.length+'"></progress><p>這是自我核對用的起始清單，實際應備文件由受理單位確認。</p>'+items.map((x,i)=>{let [n,h]=x.split('｜');return '<article class="doc-item" data-i="'+i+'"><label><input type="checkbox" '+(d.items[x]===1?'checked':'')+' onchange="mark('+i+',this.checked?1:0)"><b>'+n+'</b></label><p>'+h+'</p><span class="blocked-wrap">'+B(d.items[x]===2?'取消受阻':'我拿不到這份文件','mark('+i+','+(d.items[x]===2?0:2)+')')+'</span><span class="blocked-area">'+(d.items[x]===2?'<div class="note info">'+scriptFor(x)+'</div>'+B('帶著問題找真人','draft=scriptFor(entries()['+i+']);go("human")','primary'):'')+'</span></article>'}).join('')+B('列印清單','print()')+A('看公文','letter')+A('記下進度','track','primary')}
+function mark(i,v){
+ plan().items[entries()[i]]=v
+ const box=document.querySelector&&document.querySelector('.doc-item[data-i="'+i+'"]')
+ if(!box){render();return}
+ const items=entries(),count=items.filter(x=>plan().items[x]===1).length
+ const check=box.querySelector('input[type=checkbox]');if(check)check.checked=v===1
+ const head=$('doc-count');if(head)head.textContent='已核對 '+count+' / '+items.length+' 項'
+ const bar=$('doc-progress');if(bar){bar.value=count;bar.max=items.length}
+ const btn=box.querySelector('.blocked-wrap button')
+ if(btn){btn.textContent=v===2?'取消受阻':'我拿不到這份文件';btn.setAttribute('onclick','mark('+i+','+(v===2?0:2)+')')}
+ const area=box.querySelector('.blocked-area')
+ if(area)area.innerHTML=v===2?'<div class="note info">'+scriptFor(entries()[i])+'</div>'+B('帶著問題找真人','draft=scriptFor(entries()['+i+']);go("human")','primary'):''
+ if(v===1)celebrate(i)
+}
 const sample='請於民國116年3月15日前補送薪資證明及學生證影本，供審查。承辦人：範例窗口。'
 function notice(){return '<h1>拍照看懂政府公文</h1><h3>小路陪你讀通知</h3><p>只用虛構通知。圖片先在瀏覽器縮小，再交給這台電腦的 Windows 繁中辨識。請核對容易看錯的日期、數字及否定詞。</p>'+(online?'<label>拍照或選圖片<input type="file" accept="image/*" onchange="readPhoto(this.files[0])"></label><img id="pic" alt="通知預覽" hidden><p id="ocrmsg" role="status"></p>':'<div class="note">要辨識照片，請用資料夾中的「啟動恩典有路.cmd」開啟。也可直接貼上文字。</div>')+B('使用虛構通知',"letter=sample;render()")+B('清除本頁',"letter='';render()")+'<h2>原文與校對</h2><textarea id="raw" rows="5" maxlength="6000" aria-label="公文原文" oninput="letter=this.value;$(\'analysis\').innerHTML=\'\'">'+E(letter)+'</textarea>'+B('幫我讀通知','parseNotice()','primary')+'<div id="analysis" aria-live="polite"></div>'}
 async function readPhoto(f){if(!f)return;const msg=$('ocrmsg'),raw=$('raw');msg.textContent='正在辨識…';raw.value=letter='';$('analysis').innerHTML='';try{
