@@ -19,7 +19,7 @@ function message(t){$('saveMsg').textContent=t}
 function saveError(e){message(e.message||'暫時無法連線或待辦過長，尚未變更儲存紀錄。')}
 async function openStore(action){
   const dlg=$('account')
-  dlg.innerHTML='<h2>我的進度</h2><div id="choices"></div><p role="status" id="saveMsg"></p>'+B('返回','document.getElementById("account").close()')
+  dlg.innerHTML='<h2>我的申請</h2><div id="choices"></div><p role="status" id="saveMsg"></p>'+B('返回','document.getElementById("account").close()')
   dlg.showModal()
   dlg.onclose=()=>{clearInterval(loginTimer);if(page==='track')render()}
   message('正在確認登入狀態…')

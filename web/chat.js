@@ -25,7 +25,7 @@ function home(){
   return (ctx.length?dialogue+'<details><summary>換個情境聊聊</summary>'+shortcuts+'</details>':intro+'<h2>或是，從一件事開始</h2>'+shortcuts)+
    '<p class="safe"><small>有立即危險請撥 <a href="tel:110">110</a>，緊急救護 <a href="tel:119">119</a>。</small></p>'
 }
-function acceptPlan(id){
+function acceptPlan(id,navigate=true){
   const rows=suggestion[id]
   if(!rows||expired(pick(id)))return
   if(['low','mid'].includes(id)){
@@ -35,7 +35,7 @@ function acceptPlan(id){
   current=id
   plan()
   for(const item of rows) if(item.blocked&&plan().items[item.label]!==1)plan().items[item.label]=2
-  go('docs')
+  if(navigate)selectPlan(id)
 }
 function presentAnswer(text,answer){
   conversation=answer.state
@@ -55,9 +55,9 @@ function presentAnswer(text,answer){
   const prompt=answer.question?'<h3>'+E(answer.question)+'</h3>'+answer.answers.map(x=>B(x,'ask('+JSON.stringify(x)+')')).join(''):''
   const check=Object.entries(suggestion).map(([id,rows])=>'<article><b>'+E(pick(id).name)+' · '+rows.length+' 項核對事項</b><ul>'+
    rows.map(item=>'<li>'+E(item.label.split('｜')[0])+(item.blocked?'（需要協助）':'')+'</li>').join('')+'</ul>'+
-   B('帶入文件助手',"acceptPlan('"+id+"')",'primary')+' <a target="_blank" rel="noreferrer" href="'+pick(id).url+'">核對來源 ↗</a></article>').join('')
+   B('加入我的申請',"acceptPlan('"+id+"')",'primary')+' <a target="_blank" rel="noreferrer" href="'+pick(id).url+'">核對來源 ↗</a></article>').join('')
   for(let i=0;i<ctx.length;i++)if(ctx[i].includes('<!--actions-->'))ctx[i]=ctx[i].includes('小路整理的文件清單')?'':ctx[i].split('<!--actions-->')[0]+'</div>'
-  ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response)+'<!--actions-->'+prompt+' '+A('找真人','human')+'</div>')
+  ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response)+'<!--actions-->'+prompt+suggestionsFor(matches)+' '+A('找真人','human')+'</div>')
   if(check)ctx.push('<div class="reply"><h2>小路整理的文件清單</h2><!--actions-->'+check+'</div>')
   if(matches.length)ctx.push('<details><summary>查看 '+matches.length+' 項資源和資料來源</summary>'+matches.map(card).join('')+'</details>')
   ctx.push('<small>'+(answer.mode==='model'?'本機 AI':'本機規則備援')+' · 未送件</small>')
@@ -78,14 +78,4 @@ async function consult(text,tick){
     return true
   }catch{return false}
   finally{if(tick===version)pendingRequest=false}
-}
-function overview(){
- const ids=Object.keys(plans)
- const cards=ids.map(id=>{
-  const d=plans[id],items=Object.values(d.items)
-  return '<article><h3>'+pick(id).name+'</h3><p>'+stages[d.stage]+'　已備 '+items.filter(x=>x===1).length+' 項　受阻 '+items.filter(x=>x===2).length+' 項　待辦 '+d.extra.length+' 項</p>'+
-    (d.reminder?'<p>下次確認　'+E(d.reminder)+'</p>':'')+B('查看案件',"current='"+id+"';render();document.getElementById('case').scrollIntoView()")+B('核對文件',"selectPlan('"+id+"')")+'</article>'
- }).join('')
- return '<h1>我的進度</h1>'+savePanel()+ (cards||'<p>還沒有開始的案件。先選一個申請項目，或回首頁聊聊。</p>')+
- (ticket()?'<p>公益顧問　'+E(ticket().status)+' '+A('查看回覆','human')+'</p>':'')+'<h2 id="case">案件明細</h2>'
 }

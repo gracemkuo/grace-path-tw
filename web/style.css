@@ -198,3 +198,43 @@ cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
   .chathead{flex-wrap:wrap}
 }
 @media(max-width:370px){header .phone{width:100%;text-align:center}}
+
+/* 申請清單與電話問法 */
+.application,.bundle,.up-next,.choose-plans,.call-guide{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:16px 0;padding:18px 22px}
+.application{box-shadow:var(--shadow)}
+.application>summary,.bundle>summary,.quick-ask>summary{color:var(--rust);padding:6px 0}
+.application>summary{font-size:1.2em}
+.application>summary progress{display:block;height:12px;margin-top:10px}
+.case-status,.call-guide small{display:block;font-weight:400;font-size:1.0625rem;color:var(--muted)}
+.case-body{margin-top:12px;border-top:1px solid var(--line)}
+.case-body h3{margin-top:24px}
+.todo-line{display:flex;align-items:center;gap:8px}
+.todo-line input{flex:1;min-width:0}
+.case-body button,.call-guide .btn,.choose-plans button,.bundle button,.jump{font-size:1.125rem}
+.doc-item,.application{scroll-margin-top:16px}
+.doc-item p{margin-bottom:8px}
+.doc-item label{cursor:pointer}
+.doc-item label:has(:checked),.call-guide [role=status]{color:var(--ok)}
+.stuck{color:var(--rust)}
+.call-guide{background:#fff2da;border-color:#e8bd88}
+.call-guide p{margin:10px 0 16px;user-select:all}
+.call-guide small{margin-top:6px}
+.up-next{background:#f9ead4;border:0}
+.up-next h2{margin:0 0 8px}
+.jump{display:block;width:100%;margin:0;color:var(--rust-dark);background:transparent;border:none;border-radius:0;padding:9px 0}
+.jump+.jump{border-top:1px solid var(--line)}
+.remove-case{color:var(--danger)}
+.choose-plans label{cursor:pointer}
+#paper{display:none}
+@media(max-width:520px){
+ .application,.bundle,.up-next,.choose-plans,.call-guide{padding:12px}
+ .todo-line{display:block}
+ .case-body select{display:block;width:100%}
+ .call-guide .btn,.call-guide button{display:block;width:100%;text-align:center}
+}
+@media print{
+ .track:has(#paper)>:not(#paper),.trial{display:none}
+ #paper{display:block}
+ #paper h2{break-after:avoid}
+ #paper p{break-inside:avoid}
+}

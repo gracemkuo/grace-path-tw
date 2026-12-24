@@ -42,9 +42,9 @@ function journey(stage){
    labels.map((_,i)=>'<circle cx="'+(20+i*100)+'" cy="50" r="'+(i===index?14:8)+'" fill="'+(i<=index?'var(--rust)':'#ead6bc')+'"/>').join('')+
    '</svg><div>'+labels.map((s,i)=>'<span '+(i===index?'aria-current="step"':'')+'>'+(i===index?stages[stage]:s)+'</span>').join('')+'</div></div>'
 }
-function celebrate(i){
-  const box=document.querySelectorAll('.docs article input[type=checkbox]')[i]
-  if(!box)return
+function celebrate(i,id){
+  const box=$('check-'+id+'-'+i)
+  if(!box?.closest)return
   box.closest('label').insertAdjacentHTML('beforeend','<span class="bloom" aria-hidden="true">✓ ❀</span>')
   box.focus({preventScroll:true})
 }

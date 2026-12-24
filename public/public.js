@@ -11,8 +11,6 @@ ask=async function(s){
   render()
   const all=document.querySelectorAll('.user');all[all.length-1].scrollIntoView()
 }
-const cardBase=card
-card=r=>cardBase(r).replace('>請顧問協助<','>我該怎麼問？<')
 const homeBase=home
 home=()=>homeBase().replaceAll('本機規則','依關鍵字查詢').replace('只用虛構情境，請勿輸入個資','不用寫姓名、證號或地址')
 handoff=function(){
@@ -21,9 +19,8 @@ handoff=function(){
     (draft?'<div class="note"><b>打電話時可以這樣問</b>\n'+E(draft)+'</div>':'')+
     card(pick('help'))+card(pick('legal'))+B('找各區社福中心',"searchFor('社工')",'primary')
 }
-savePanel=()=>'<div class="store"><p>進度只留在這個頁面，重新整理就會消失。需要保留請按「列印」或下載日曆。</p></div>'
-const trackBase=track
-track=()=>trackBase().replace('自行記錄，未連線政府。交接紀錄另存於本機。','自行記錄，沒有連線政府。')
+savePanel=devicePanel
+restoreDevice()
 const noticeBase=notice
 notice=()=>noticeBase().replace('拍照看懂政府公文','看懂政府公文').replace('>使用虛構通知<','>先看範例<')
   .replace(/只用虛構通知。圖片先.*?否定詞。/,'把通知上的文字貼到下面，不要貼姓名、身分證字號或地址。文字只在你的瀏覽器裡處理，不會傳出去。')

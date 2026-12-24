@@ -59,7 +59,7 @@ def main() -> None:
             text = text.replace('companions.png', image)
         if f.name == 'app.js':
             # 理念頁只出現在公開版選單
-            text = text.replace("track:'我的進度'}", "track:'我的進度',about:'理念'}")
+            text = text.replace("human:'找真人'}", "human:'找真人',about:'理念'}")
             text = text.replace('track,audit:monitor})', 'track,audit:monitor,about})')
         (DIST / f.name).write_text(text, 'utf8', newline='\n')
     for f in sorted((ROOT / 'data').glob('*.js')):

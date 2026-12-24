@@ -20,7 +20,7 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/app.js']) {
+  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/applications.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={};resources.forEach(r=>r.checked='2026-12-24')");
@@ -246,3 +246,47 @@ test('resource cards and crisis notes carry status classes',async()=>{
   await run("ask('今天沒飯吃')");
   assert.match(element('screen').innerHTML,/note danger/);
 });
+
+test('one application page keeps separate checklists and offers a script in place',()=>{
+ const {run}=load()
+ run("addPlans(['lownat','work','rent']);mark(0,2,'lownat');mark(0,1,'work')")
+ assert.equal(run("Object.values(pages).includes('我的申請')"),true)
+ assert.equal(run("plans.work.items[entries('work')[0]]"),1)
+ assert.equal(run("plans.lownat.items[entries('lownat')[0]]"),2)
+ const html=run("track()")
+ assert.match(html,/不知道怎麼開口/)
+ assert.match(html,/複製這段話/)
+ assert.match(html,/href="tel:1957"/)
+ assert.match(html,/我現在拿不到身分證明/)
+ assert.match(run("scriptFor(entries('work')[1],'work')"),/書面說明/)
+ assert.match(html,/一起準備的文件/)
+ assert.equal(run("sharedGroups().some(([name])=>name==='申請表')"),false)
+ assert.equal(run("plans.rent.items[entries('rent')[0]]"),undefined)
+ run("location.hash='#docs';render()")
+ assert.equal(run('page'),'track')
+})
+test('device persistence needs consent and excludes conversation and notice text',()=>{
+ const {run}=load()
+ run("ctx=['secret chat'];letter='secret letter';addPlans(['work','lownat']);mark(0,2,'work')")
+ assert.equal(run('localStorage.getItem(deviceKey)'),undefined)
+ run("remember=true;saveDevice();mark(0,1,'lownat')")
+ assert.doesNotMatch(run("localStorage.getItem(deviceKey)"),/secret/)
+ run("plans={};restoreDevice()")
+ assert.equal(run("plans.work.items[entries('work')[0]]"),2)
+ assert.equal(run("plans.lownat.items[entries('lownat')[0]]"),1)
+ run("window.confirm=()=>true;changeStorage()")
+ assert.equal(run("localStorage.getItem(deviceKey)"),undefined)
+})
+test('multi-issue chat suggests several options without starting applications',async()=>{
+ const {run,element}=load()
+ await run("ask('我失業了，房租繳不出來，媽媽住院')")
+ assert.match(element('screen').innerHTML,/幫我整理到我的申請/)
+ assert.match(element('screen').innerHTML,/value="work"/)
+ assert.match(element('screen').innerHTML,/value="rent"/)
+ assert.equal(run('Object.keys(plans).length'),0)
+})
+test('copy uses just the spoken words',async()=>{
+ const {run}=load()
+ await run("window.navigator={clipboard:{writeText:async s=>window.copied=s}}; copyGuide({parentElement:{querySelector:s=>s==='p'?{textContent:'您好，我想問'}:{}}})")
+ assert.equal(run('copied'),'您好，我想問')
+})

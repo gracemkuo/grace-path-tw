@@ -1,4 +1,4 @@
-const $=x=>document.getElementById(x),E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),B=(t,a,c='')=>'<button class="'+c+'" onclick="'+E(a)+'">'+E(t)+'</button>',A=(t,x,c='')=>'<a class="btn '+c+'" href="#'+x+'">'+t+'</a>',pick=id=>resources.find(r=>r.id===id),options=(xs,v)=>xs.map(x=>'<option '+(v===x?'selected':'')+'>'+E(x)+'</option>').join(''),online=location.protocol==='http:',pages={home:'說說近況',find:'查資源',docs:'備文件',letter:'看公文',human:'找真人',track:'我的進度'}
+const $=x=>document.getElementById(x),E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),B=(t,a,c='')=>'<button class="'+c+'" onclick="'+E(a)+'">'+E(t)+'</button>',A=(t,x,c='')=>'<a class="btn '+c+'" href="#'+x+'">'+t+'</a>',pick=id=>resources.find(r=>r.id===id),options=(xs,v)=>xs.map(x=>'<option '+(v===x?'selected':'')+'>'+E(x)+'</option>').join(''),online=location.protocol==='http:',pages={home:'說說近況',find:'查資源',track:'我的申請',letter:'看公文',human:'找真人'}
 let facts={},turn=0;let page='home',ctx=[],plans={},current='lownat',chosen='',area='未確認',flags={},draft='',letter='',preview='',model=false,topics=[],q='',kind='全部類型',scope='全部地區',group='全部對象',version=0
 const key='grace-path-demo-v2'
 try{
@@ -13,16 +13,21 @@ const counties=[...new Set(resources.map(r=>r.scope))].filter(s=>s!=='全臺')
 function countyOf(s){const t=s.replaceAll('台','臺').replaceAll('馬祖','連江'),hit=x=>counties.find(c=>c!=='臺北市'&&(x.includes(c)||!/新竹|嘉義/.test(c)&&x.includes(c.slice(0,2))));return hit(t.split(/戶籍|設籍/)[1]||'')||hit(t)}
 function setArea(x){if(x===area)return;area=x;chosen='';scope=counties.includes(x)?x:'僅全臺'}
 const ticket=()=>JSON.parse(localStorage.getItem(key)||'null'),put=t=>localStorage.setItem(key,JSON.stringify(t)),stages=['準備文件','已送件','待補件','複審中','已核准','未核准','暫停'],plan=()=>plans[current]??={items:{},stage:0,reminder:'',extra:[]}
-function clearAll(){if(confirm('清除本頁進度與此瀏覽器的交接紀錄？已存入帳號的進度仍會保留。')){localStorage.removeItem(key);location.replace(location.pathname+'#home');location.reload()}}
+function clearAll(){
+ if(!confirm('清除這個瀏覽器的申請進度、對話及交接紀錄？已存入帳號的進度仍會保留。'))return
+ try{localStorage.removeItem(deviceKey);localStorage.removeItem(key)}
+ catch{alert('無法確認是否已清除，請檢查瀏覽器的網站資料。')}
+ location.replace(location.pathname+'#home');location.reload()
+}
 function go(n){if(location.hash==='#'+n)render();else location.hash=n}
 function render(){
  if(pendingRequest){version++;pendingRequest=false}
  const prev=page,active=document.activeElement,fid=active&&active.id,sel=active&&'selectionStart' in active?[active.selectionStart,active.selectionEnd]:null,y=window.scrollY||0
- page=location.hash.slice(1)||'home';if(!Object.hasOwn(pages,page)&&!['desk','audit'].includes(page))page='home'
+ page=location.hash.slice(1)||'home';if(page==='docs')page='track';if(!Object.hasOwn(pages,page)&&!['desk','audit'].includes(page))page='home'
  const same=prev===page
  $('menu').innerHTML=Object.entries(pages).map(([id,title])=>'<a class="'+(id===page?'on':'')+'" href="#'+id+'">'+title+'</a>').join('')
  $('screen').className=page+(same?'':' page-in')
- $('screen').innerHTML=({home,find,docs,letter:notice,human:()=>handoff(false),desk:()=>handoff(true),track,audit:monitor})[page]()
+ $('screen').innerHTML=({home,find,letter:notice,human:()=>handoff(false),desk:()=>handoff(true),track,audit:monitor})[page]()
  if(page==='find')filterList();if(page==='letter'&&letter)parseNotice()
  if(!same){window.scrollTo(0,0);return}
  window.scrollTo(0,y)
@@ -88,12 +93,16 @@ async function ask(s){
  if(!risk&&!urgent){
  turn=area==='未確認'&&!facts.place?'place':area==='其他縣市'&&!facts.county?'county':topics.includes('work')&&!facts.job?'job':topics.includes('child')&&!facts.age?'age':'next'
  let follow={place:'你目前住在哪個縣市？',county:'戶籍在哪個縣市？各地加碼多半看戶籍。',job:'離職時，公司有給你離職證明嗎？',age:'孩子目前幾歲？',next:'可以先核對文件，或請真人協助判斷。'}[turn]
- if(facts.job==='no'&&rr.some(r=>r.id==='work'))out+='<p>拿不到離職證明時，可以問公立就業服務機構，能否經同意改以書面說明原因。</p>'+B('查看失業給付文件',"selectPlan('work')")
+ if(facts.job==='no'&&rr.some(r=>r.id==='work'))out+='<p>拿不到離職證明時，可以問公立就業服務機構，能否經同意改以書面說明原因。</p>'+B('加入失業給付清單',"selectPlan('work')")
  if(rr.length)out+='<small>依照你提到的情況，先查 '+[...new Set(rr.slice(0,3).map(r=>r.name))].join('、')+'。</small>'
  if(turn==='job')out+=B('有',"ask('有')")+B('沒有',"ask('沒有')")
  if(turn!=='next'&&rr.length)out+=B('跳過',"ask('跳過')")
  out+='<p>'+(rr.length?'這些是可以先問的方向，還要由承辦單位確認。'+follow:doc?'先看看信上有沒有期限。':'我還不確定該找哪一種協助。可以說說目前最急的困難，或撥 1957 詢問（每天 8 時到 22 時）。')+'</p>'
  if(turn==='place')out+=B('住臺北市',"ask('我住臺北市')")+B('其他縣市',"ask('其他縣市')");else if(turn==='county')out+=counties.slice(1).map(c=>B(c,"ask('我住"+c+"')")).join('');else out+='<small>目前地區　'+area+'</small>'
+ }
+ if(!risk&&!urgent){
+  ctx=ctx.map(line=>line.replace(/<!--choices-->.*?<!--endchoices-->/gs,''))
+  out+='<!--choices-->'+suggestionsFor(rr)+'<!--endchoices-->'
  }
  ctx.push('<div class="user">'+E(s)+'</div><div class="reply">'+out+' '+A('找真人','human')+'</div>')
  if(!risk&&rr.length)ctx.push('<details><summary>可能相關的服務（'+rr.length+'）</summary>'+rr.slice(0,4).map(card).join('')+(rr.length>4?'<details><summary>更多方向</summary>'+rr.slice(4).map(card).join('')+'</details>':'')+'</details>')
@@ -102,9 +111,8 @@ async function ask(s){
 }
 function card(r){
  let old=expired(r)
- return '<article class="resource-card"><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?'已截止或待重新確認，請先查原始頁面。':(r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':'')+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone&&!old?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(canPrepare(r)&&!old?B('核對文件',"selectPlan('"+r.id+"')"):'')+B('請顧問協助',"requestHelp('"+r.id+"')")+'<br><small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small></article>'
+ return '<article class="resource-card"><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?'已截止或待重新確認，請先查原始頁面。':(r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':'')+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone&&!old?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(canPrepare(r)&&!old?B(plans[r.id]?'查看我的申請':'加入我的申請',"selectPlan('"+r.id+"')"):'')+quickAsk(r)+'<br><small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small></article>'
 }
-function requestHelp(id){draft='我想詢問「'+pick(id).name+'」，請問第一步怎麼做？';go('human')}
 function find(){return '<h1>找福利與服務</h1><input value="'+E(q)+'" id="keyword" placeholder="試試 1957、租屋、文山、家扶" aria-label="搜尋" oninput="q=this.value;filterList()"><div id="tools"><select aria-label="地區" onchange="scope=this.value;chosen=\'\';filterList()">'+options(['全部地區','僅全臺',...counties],scope)+'</select><select aria-label="類型" onchange="kind=this.value;filterList()">'+options(['全部類型','政府','專線','民間','窗口','索引'],kind)+'</select>'+B('重設',"searchFor('')")+'</div><h2>你想幫誰找？</h2><div id="groups">'+groups.map(g=>'<button aria-pressed="'+(g===group)+'" onclick="pickGroup(\''+g+'\')">'+g+'</button>').join('')+'</div><p><small>收錄 '+resources.length+' 筆，不是全部福利。選了縣市，會先列當地項目，再列全臺項目。沒看到的加碼，請問戶籍地公所或 1957。免費諮詢另有標示，其他電話費及服務條件請洽各單位。</small></p><div id="matches"></div>'}
 const groups=['全部對象','長者','兒童少年','懷孕育兒','學生','身心障礙','低收急難','工作失業','醫療健康','長照照顧','租屋居住','單親家庭','心理支持','受害保護','原住民','新住民','榮民','農漁民','稅務','一般民眾','社福中心']
 function pickGroup(g){group=g;document.querySelectorAll('#groups button').forEach(b=>b.ariaPressed=String(b.textContent===g));filterList()}
@@ -115,7 +123,6 @@ function filterList(){const norm=x=>x.toLowerCase().replaceAll('台','臺').repl
  $('matches').innerHTML=rows.length?'<h2>'+rows.length+' 筆結果</h2>'+rows.map(card).join(''):'<div class="note">這份清單還沒收錄相符資料。可洽 1957 或用其他平台找找看。</div>'+card(pick('ifare'))+card(pick('help'))}
 const {conditional,...lists}=documentCatalog
 const conditions=['設籍且實際住在臺北市','家中有人在學','打零工或無固定雇主','和親屬失聯或聯絡有風險']
-function selectPlan(id){current=chosen=id;go('docs')}
 // 沒有指定項目時，臺北市用市府的低收入戶，其他地方用各縣市通用的項目，避免準備錯文件。
 const usual=()=>scope==='臺北市'?'low':'lownat'
 function settle(){if(plans[current]||chosen===current)return;const ids=preparable().map(r=>r.id);if(['low','lownat'].includes(current)||!ids.includes(current))current=ids.includes(usual())?usual():ids[0]||current}
@@ -126,36 +133,12 @@ const inScope=r=>scope==='全部地區'||r.scope==='全臺'||r.scope===scope
 const localFirst=rows=>{const last=r=>(r.scope==='全臺')===counties.includes(scope);return rows.sort((a,b)=>last(a)-last(b))}
 const preparable=()=>localFirst(resources.filter(r=>canPrepare(r)&&!expired(r)&&inScope(r)&&(group==='全部對象'||r.group.split(' ').includes(group))))
 function narrow(){const ids=preparable().map(r=>r.id);if(ids.length&&!ids.includes(current))current=ids.includes(usual())?usual():ids[0];render()}
-function picker(){
+function picker(adding=false){
  const rows=preparable();if(!rows.some(r=>r.id===current))rows.unshift(pick(current))
- return '<div class="picker"><label>縣市<select id="pick-scope" aria-label="縣市" onchange="scope=this.value;narrow()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select id="pick-group" aria-label="對象" onchange="group=this.value;narrow()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select id="pick-item" aria-label="選擇申請項目" onchange="current=chosen=this.value;render()">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label></div>'}
-function entries(){
- let a=[...itemsFor(current)]
- if(['low','mid'].includes(current))conditional.forEach((item,i)=>{if(flags[i+1])a.push(item)})
- return a
-}
-function scriptFor(x){return '我想辦理'+pick(current).name+'，目前拿不到「'+x.split('｜')[0]+'」。'+(x.startsWith('離職')?'請問取得有困難時，可否經就服機構同意，以書面釋明理由代替？':x.includes('親屬')?'我無法安全聯繫親人。可否由機關查調，或安排社工協助說明？':x.includes('收入')?'我沒有固定雇主，請問可以如何證明收入？':'可以請機關查調或用其他資料說明嗎？')+' 想確認補件期限和送件方式。'}
-function docs(){settle();let r=pick(current),d=plans[current]||{items:{}},local=['low','mid'].includes(current),own=!!lists[current],tel=r.phone||resources.find(x=>x.type==='窗口'&&x.scope===r.scope&&x.id.endsWith('win'))?.phone||'1957',items=entries()
- let head='<h1>小路陪你備齊文件</h1>'+picker()+'<p><a href="'+r.url+'" target="_blank" rel="noreferrer">主管機關說明 ↗</a>　'+r.checked+' 查閱</p>'
- if(!expired(r)&&!own)head+='<p><b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action+'</p><div class="note">下面是一般常會用到的資料，還沒有逐項核對這個補助的官方規定，也不是每樣都要。先打 <a href="tel:'+tel+'">'+tel+'</a> 問清楚要帶什麼。</div>'
- if(expired(r))return head+'<p>此清單待複核。請先查原始公告。</p>'+A('請人協助','human')
- if(local)head+='<p>請只勾選確定的情況。</p>'+conditions.map((x,i)=>'<label><input type="checkbox" '+(flags[i]?'checked':'')+' onchange="flags['+i+']=this.checked;render()">'+x+'</label>').join('')
- if(local&&!flags[0])return head+'<div class="note">不確定戶籍或住在外縣市？請先向 1957 確認受理地區，避免準備錯誤資料。</div>'+A('查詢全臺資源','find')+A('找真人','human')
- let count=items.filter(x=>d.items[x]===1).length
- return head+'<h2 id="doc-count">已核對 '+count+' / '+items.length+' 項</h2><progress id="doc-progress" value="'+count+'" max="'+items.length+'"></progress><p>這是自我核對用的起始清單，實際應備文件由受理單位確認。</p>'+items.map((x,i)=>{let [n,h]=x.split('｜');return '<article class="doc-item" data-i="'+i+'"><label><input type="checkbox" '+(d.items[x]===1?'checked':'')+' onchange="mark('+i+',this.checked?1:0)"><b>'+n+'</b></label><p>'+h+'</p><span class="blocked-wrap">'+B(d.items[x]===2?'取消受阻':'我拿不到這份文件','mark('+i+','+(d.items[x]===2?0:2)+')')+'</span><span class="blocked-area">'+(d.items[x]===2?'<div class="note info">'+scriptFor(x)+'</div>'+B('帶著問題找真人','draft=scriptFor(entries()['+i+']);go("human")','primary'):'')+'</span></article>'}).join('')+B('列印清單','print()')+A('看公文','letter')+A('記下進度','track','primary')}
-function mark(i,v){
- plan().items[entries()[i]]=v
- const box=document.querySelector&&document.querySelector('.doc-item[data-i="'+i+'"]')
- if(!box){render();return}
- const items=entries(),count=items.filter(x=>plan().items[x]===1).length
- const check=box.querySelector('input[type=checkbox]');if(check)check.checked=v===1
- const head=$('doc-count');if(head)head.textContent='已核對 '+count+' / '+items.length+' 項'
- const bar=$('doc-progress');if(bar){bar.value=count;bar.max=items.length}
- const btn=box.querySelector('.blocked-wrap button')
- if(btn){btn.textContent=v===2?'取消受阻':'我拿不到這份文件';btn.setAttribute('onclick','mark('+i+','+(v===2?0:2)+')')}
- const area=box.querySelector('.blocked-area')
- if(area)area.innerHTML=v===2?'<div class="note info">'+scriptFor(entries()[i])+'</div>'+B('帶著問題找真人','draft=scriptFor(entries()['+i+']);go("human")','primary'):''
- if(v===1)celebrate(i)
+ return '<div class="picker"><label>縣市<select id="pick-scope" aria-label="縣市" onchange="scope=this.value;updatePicker()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select id="pick-group" aria-label="對象" onchange="group=this.value;updatePicker()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select id="pick-item" aria-label="選擇申請項目" onchange="chooseItem(this.value)">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+(adding?(rows.length?B('加入我的申請',"selectPlan($('pick-item').value)",'primary'):'<p>這個篩選條件沒有可加入的項目，請換個地區或對象。</p>'):'')+'</div>'}
+function updatePicker(){
+ if(page!=='track')return narrow()
+ $('new-plan').querySelector('.picker').outerHTML=picker(true)
 }
 const sample='請於民國116年3月15日前補送薪資證明及學生證影本，供審查。承辦人：範例窗口。'
 function notice(){return '<h1>拍照看懂政府公文</h1><h3>小路陪你讀通知</h3><p>只用虛構通知。圖片先在瀏覽器縮小，再交給這台電腦的 Windows 繁中辨識。請核對容易看錯的日期、數字及否定詞。</p>'+(online?'<label>拍照或選圖片<input type="file" accept="image/*" onchange="readPhoto(this.files[0])"></label><img id="pic" alt="通知預覽" hidden><p id="ocrmsg" role="status"></p>':'<div class="note">要辨識照片，請用資料夾中的「啟動恩典有路.cmd」開啟。也可直接貼上文字。</div>')+B('使用虛構通知',"letter=sample;render()")+B('清除本頁',"letter='';render()")+'<h2>原文與校對</h2><textarea id="raw" rows="5" maxlength="6000" aria-label="公文原文" oninput="letter=this.value;$(\'analysis\').innerHTML=\'\'">'+E(letter)+'</textarea>'+B('幫我讀通知','parseNotice()','primary')+'<div id="analysis" aria-live="polite"></div>'}
@@ -166,7 +149,7 @@ async function readPhoto(f){if(!f)return;const msg=$('ocrmsg'),raw=$('raw');msg.
 function parseNotice(){let x=letter.replace(/\s/g,''),dates=x.match(/(?:民國)?\d{2,4}[年.\/-]\d{1,2}[月.\/-]\d{1,2}日?|\d{1,2}月\d{1,2}日|(?:送達|文到|收受)[^，。]{0,10}日/g)||[],names=['薪資證明','收入證明','戶口名簿','戶籍謄本','離職證明','身分證','租賃契約','學生證','存摺','診斷證明','在學證明','申請表'].filter(y=>x.includes(y)),bad=/駁回|不予|未核准|未通過|不符|撤銷|訴願|追繳/.test(x),ok=!bad&&/補件|補送|補正|補交|補附/.test(x)&&!/免|無須|毋須|不必|不需|不用|不須|不再|已補|勿|不得|無需/.test(x)
  let contact=x.match(/(?:承辦人|聯絡人|電話|聯絡方式).{1,28}?(?=。|，|$)/g)||[]
  preview=ok&&names.length?'向承辦人核對補件項目、期限及送件方式：'+names.join('、'):'向原承辦人確認通知內容及期限'
- $('analysis').innerHTML='<div class="note">'+(bad?'可能涉及不利決定。保留原件與送達日期，儘快問承辦人或法扶確認理由及救濟期限。':ok?'可能要求補件。請核對每項份數、送件方式與截止日。':'無法安全判讀，請找真人核對，勿自行假定要補件。')+'</div><p>文件字樣（未必都要交）　'+(names.join('、')||'未辨識')+'</p><p>日期線索　'+E(dates.join('、')||'未辨識')+'。不自動設定期限。</p><p>聯絡線索　'+E(contact.join('、')||'請看原文')+'</p>'+(bad?card(pick('legal')):'')+'<label>加入哪一件申請？</label>'+picker()+'<textarea aria-label="確認待辦" maxlength="500" id="newtask">'+preview+'</textarea>'+B('我已核對，加入待辦',"if($('newtask').value.trim()){plan().extra.push($('newtask').value.trim());go('track')}",'primary')+B('請真人協助',"draft=preview;go('human')")}
+ $('analysis').innerHTML='<div class="note">'+(bad?'可能涉及不利決定。保留原件與送達日期，儘快問承辦人或法扶確認理由及救濟期限。':ok?'可能要求補件。請核對每項份數、送件方式與截止日。':'無法安全判讀，請找真人核對，勿自行假定要補件。')+'</div><p>文件字樣（未必都要交）　'+(names.join('、')||'未辨識')+'</p><p>日期線索　'+E(dates.join('、')||'未辨識')+'。不自動設定期限。</p><p>聯絡線索　'+E(contact.join('、')||'請看原文')+'</p>'+(bad?card(pick('legal')):'')+'<label>加入哪一件申請？</label>'+picker()+'<textarea aria-label="確認待辦" maxlength="500" id="newtask">'+preview+'</textarea>'+B('我已核對，加入待辦',"if($('newtask').value.trim()){plan().extra.push($('newtask').value.trim());saveDevice();go('track')}",'primary')+callGuide('您好，我收到一份通知，想請您幫忙確認需要補哪些文件、最晚哪一天交、可以怎麼送件？')}
 function handoff(desk){let t=ticket(),top='<h1>'+(desk?'公益顧問工作台':'找真人公益顧問')+'</h1><div class="note">本機演練，沒有外部人員在線。請用同一瀏覽器開兩個分頁扮演雙方。交接文字會留在此瀏覽器，試用後請清除。'+(desk?'':'<br><a target="_blank" href="#desk">開啟顧問工作台 ↗</a>')+'</div>'
  if(!desk)top+='<p>需要實際協助可直接撥 <a href="tel:1957">1957</a>，或聯絡原通知上的承辦人。</p>'+B('找各區社工',"searchFor('社工')")+B('查法扶',"searchFor('法扶')")
  if(!t)return top+(desk?'<p>目前沒有待接案件。</p>':'<h2>交接前先確認</h2><p>只分享下方內容。請勿提供姓名、身分證、住址、電話或帳號。</p><textarea id="summary" rows="5" maxlength="450" aria-label="交接摘要">'+E(draft||'我想了解'+(topics.map(id=>pick(id)?.name).filter(Boolean).slice(0,3).join('、')||'可以申請哪些資源')+'，請陪我確認下一步。')+'</textarea><label><input id="consent" type="checkbox">我同意把這段虛構摘要交給本機模擬顧問</label>'+B('建立交接','sendTicket()','primary')+'<p id="err" role="alert"></p>')
@@ -176,8 +159,6 @@ function sendTicket(){if(!$('consent').checked||!$('summary').value.trim()){$('e
 function claim(){let t=ticket();if(t){t.status='已接手';put(t)}render()}
 function respond(desk){let t=ticket();if(t&&$('answer').value.trim()){t.chat.push({desk,text:$('answer').value.trim()});put(t)}render()}
 window.addEventListener('storage',e=>{if(e.key===key&&['desk','human'].includes(page)){let a=$('answer')?.value;render();if(a&&$('answer'))$('answer').value=a}})
-function track(){settle();let d=plans[current]||{items:{},extra:[],stage:0,reminder:''},summary=overview(),tips=['向受理窗口確認應備文件。','保留收件憑證，詢問下次查詢時間。','先看通知上的期限，來不及請立即詢問承辦人。','確認是否還需資料，等待期間生活困難可撥 1957。','確認給付期間、方式與下次複查日。','保存送達日期，儘快向承辦人或法扶確認理由與救濟期限。','暫停前確認是否有補件期限。']
- return summary+picker()+journey(d.stage)+'<p>自行記錄，未連線政府。交接紀錄另存於本機。</p><label>目前狀態　<select aria-label="申請階段" onchange="plan().stage=this.selectedIndex;render()">'+options(stages,stages[d.stage])+'</select></label><div class="reply">'+tips[d.stage]+'</div>'+A('備文件','docs')+A('看公文','letter')+A('找真人','human')+'<h2>還需要處理</h2>'+entries().filter(x=>d.items[x]===2).map(x=>'<p>受阻　'+x.split('｜')[0]+'</p>').join('')+d.extra.map((x,i)=>'<p>'+E(x)+' '+B('完成','plan().extra.splice('+i+',1);render()')+'</p>').join('')+'<input maxlength="500" id="todo" aria-label="新增待辦" placeholder="例：打給承辦人">'+B('加入待辦',"if($('todo').value.trim()){plan().extra.push($('todo').value.trim());render()}")+'<h2>下一次確認日</h2><input type="date" aria-label="回訪日期" value="'+d.reminder+'" onchange="plan().reminder=this.value;render()">'+(d.reminder?B('下載日曆事件','calendar()','primary'):'')+B('列印','print()')+'<p><small>請匯入行事曆並自行確認提醒設定，不會傳送 LINE 訊息。</small>'+(d.stage===5?card(pick('legal')):'')+'</p>'}
 function calendar(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Grace Path//TW//ZH','BEGIN:VEVENT','UID:'+Date.now()+'@grace-path.local','DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').split('.')[0]+'Z','DTSTART;VALUE=DATE:'+plan().reminder.replaceAll('-',''),'SUMMARY:確認一件待辦','END:VEVENT','END:VCALENDAR',''].join('\r\n')],{type:'text/calendar'}));a.download='回訪.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function monitor(){return '<h1>資料從哪裡來？</h1><p>本版收錄 '+resources.length+' 項，來自 '+new Set(resources.map(r=>r.url)).size+' 個公開頁面。只整理部分服務。</p><p>最近一次程式巡檢　'+E(audit.date.replace('T',' '))+'<br>巡檢只檢查網頁變化，不能證明政策仍有效。超過 30 天未複核、過期或偵測到異動，暫停推薦並保留原始連結。</p>'+Object.entries(audit.sources).map(([url,s])=>'<article><small>'+E(s.state)+'</small><br><a href="'+E(url)+'" target="_blank" rel="noreferrer">'+E(s.title||resources.find(r=>r.url===url)?.name||url)+'</a></article>').join('')}
 if(online)fetch('/config').then(r=>r.json()).then(x=>{model=x.model;$('mode').textContent=x.agent?'本機 AI · 試用中':'本機規則模式'}).catch(()=>{})
@@ -188,3 +169,5 @@ if(online)api('status').then(status=>{
    if(page==='track')render()
  }
 }).catch(()=>{})
+
+function chooseItem(id){if(page==='letter')current=chosen=id}
