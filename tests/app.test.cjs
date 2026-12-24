@@ -13,14 +13,14 @@ function load() {
   const memory = new Map();
   const sandbox = {
     location: {protocol:'file:', hash:'#home'},
-    document: {getElementById:element, querySelectorAll:()=>[element('last')]},
+    document: {getElementById:element, querySelectorAll:()=>[element('last')], documentElement:{classList:{toggle(){},contains:()=>false}}},
     localStorage: {getItem:k=>memory.get(k), setItem:(k,v)=>memory.set(k,v), removeItem:k=>memory.delete(k)},
     addEventListener(){}, scrollTo(){},
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/app.js']) {
+  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={};resources.forEach(r=>r.checked='2026-12-24')");
@@ -192,4 +192,28 @@ test('handoff requires consent and only transmits edited summary',()=>{
   run('respond(true)');
   assert.equal(run('ticket().chat[0].text'),'測試回覆');
   assert.equal(run('ticket().text'),'測試摘要');
+});
+
+
+test('home does not say it will not auto-report',()=>{
+  const {run}=load();
+  assert.doesNotMatch(run('home()'),/不會自動通報/);
+});
+
+test('feedback only stores page, choice and date',()=>{
+  const {run,element}=load();
+  run("location.hash='#docs';giveFeedback('資料可能錯了')");
+  const rows=JSON.parse(run("localStorage.getItem('grace-path-feedback-v1')"));
+  assert.equal(rows.length,1);
+  assert.deepEqual(Object.keys(rows[0]).sort(),['choice','date','page']);
+  assert.equal(rows[0].page,'備文件');
+  assert.match(element('feedback-status').innerHTML,/github\.com\/gracemkuo\/grace-path-tw\/issues\/new/);
+  assert.doesNotMatch(element('feedback-status').innerHTML,/ctx|對話內容=/);
+});
+
+test('resource cards and crisis notes carry status classes',async()=>{
+  const {run,element}=load();
+  assert.match(run("card(pick('help'))"),/resource-card/);
+  await run("ask('今天沒飯吃')");
+  assert.match(element('screen').innerHTML,/note danger/);
 });

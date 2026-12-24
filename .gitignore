@@ -21,3 +21,4 @@ Thumbs.db
 *.exe
 *.dll
 *.zip
+dist-public/

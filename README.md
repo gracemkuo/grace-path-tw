@@ -25,6 +25,7 @@ services/            後端服務，一個檔案或資料夾負責一件事
   log.py             錯誤紀錄，不含個資
   settings.py        共用設定與環境變數
 web/                 瀏覽器畫面
+public/              公開試用版差異（理念頁、無後端時的文案）
 data/                福利資源、文件清單、危機語句、替代方案、巡檢結果（前後端共用）
 docs/                設計書、操作說明、模擬通知
 scripts/             一次性安裝工具
@@ -107,3 +108,16 @@ Windows x64 可在 PowerShell 執行 `./scripts/setup_model.ps1` 下載經指紋
 僅在提供者允許該回呼網址時使用。使用瀏覽器允許彈出視窗。提供者只需 openid 權限。登入後帳號以提供者、用戶端和使用者識別碼的摘要區分，權杖不寫入磁碟。進度在 %LOCALAPPDATA%/GracePath/progress.sqlite3，包含申請項目、條件、文件狀態、待辦和日期。SQLite 檔案未另加密，只用虛構資料。對話、照片和公文原文不會自動寫入。手動加入的待辦可能包含公文摘錄，儲存前請核對。此版本限本機，尚無跨裝置同步。
 
 選用瀏覽器測試需安裝 Playwright 和 Chromium，或將 EDGE_PATH 設為 Edge 執行檔。執行 `node tests/story.cjs`。此測試僅使用暫存資料庫及模擬提供者，正式服務未提供模擬登入入口。
+
+
+## 公開試用版部署
+
+公開版來源都在 `main`：`web/` + `data/` + `public/`。本機產生：
+
+```sh
+python scripts/build_public.py   # 產出 dist-public/，不進 Git
+```
+
+需要 Pillow 才能把插畫轉成 WebP（`pip install Pillow`）；沒有時會警告並沿用 PNG。
+push 到 `main` 後，GitHub Actions（`.github/workflows/deploy-pages.yml`）會跑前後端測試、
+build，再把 `dist-public/` 推到 `gh-pages` 分支，GitHub Pages 隨即更新。不需手動複製檔案。
