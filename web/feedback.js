@@ -21,19 +21,3 @@ function giveFeedback(choice) {
   const box = document.getElementById('feedback-status');
   if (box) box.innerHTML = '謝謝你告訴我們。 <a target="_blank" rel="noreferrer" href="' + url + '">也可以到 GitHub 留下回饋 ↗</a>';
 }
-
-// 大字版：記住選擇，下次打開沿用。
-function applyLargeText(on) {
-  document.documentElement.classList.toggle('large', !!on);
-  const btn = document.getElementById('large-toggle');
-  if (btn) {
-    btn.setAttribute('aria-pressed', String(!!on));
-    btn.textContent = on ? '標準字' : '大字版';
-  }
-}
-function toggleLargeText() {
-  const on = !document.documentElement.classList.contains('large');
-  try { localStorage.setItem('grace-path-large-text', on ? '1' : '0'); } catch {}
-  applyLargeText(on);
-}
-try { applyLargeText(localStorage.getItem('grace-path-large-text') === '1'); } catch {}
