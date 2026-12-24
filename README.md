@@ -1,4 +1,4 @@
-# 小燈臺 · 福利申請陪伴
+# 恩典有路 · 福利申請陪伴
 
 臺北市先行的公益服務原型。讓人用日常語言描述生活困難，查詢資源、整理文件、讀取補件通知，再把需要協助的問題交給模擬顧問。
 
@@ -8,13 +8,13 @@
 
 Windows 10/11、Python 3.10 以上。使用 Windows 內建繁體中文 OCR 需有相應語言套件及 Windows PowerShell。一般功能不需要安裝 Python 套件。
 
-雙擊「啟動小燈臺.cmd」，或在專案目錄執行以下指令。
+雙擊「啟動恩典有路.cmd」，或在專案目錄執行以下指令。
 
 ```sh
 python -B server.py
 ```
 
-在瀏覽器開啟 http://127.0.0.1:18743/ 。用 Ctrl+C 停止。請保持只監聽本機。若只開 index.html，無法使用相片辨識。預設以規則分流，選用本機模型的方式見 [操作說明](00%20先讀我.txt)。
+在瀏覽器開啟 http://127.0.0.1:18743/ 。用 Ctrl+C 停止。請保持只監聽本機。若只開 index.html，無法使用相片辨識。本機模型可用時會優先啟用，說明見 [操作說明](00%20先讀我.txt)。
 
 ## 演練
 
@@ -37,3 +37,14 @@ python -B -m unittest discover -s tests -v
 ## 資料維護
 
 [統一設計書](01%20統一設計書.md) 說明功能、服務界線與驗收情境。資源來自公開頁面，每筆包含來源連結與查閱日。維護者可執行 `python refresh.py` 巡檢公開來源，檢視 status.js 和 CSV 的差異。程式產生的異動需人工複核，請勿將抓取時間當成政策確認時間。
+
+
+## 本機 AI 與角色分工
+
+首頁可以自由提問或點選情境。牧羊犬小路負責對話，小羊恩恩整理文件，白鴿橄欖陪讀公文及記錄回訪。我的進度獨立顯示各案狀態。
+
+Windows x64 可在 PowerShell 執行 `./setup_model.ps1` 下載經指紋驗證的 [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13683) 與 [Qwen3 1.7B Q8](https://huggingface.co/Qwen/Qwen3-1.7B-GGUF)，約 1.9 GB。預設讀取 `%LOCALAPPDATA%/LittleLamp/bin/llama-server.exe` 和同層 bin 目錄外的 `model.gguf`。亦可用 LAMP_RUNTIME 指定可信任的本機資料夾。已安裝免重裝。權重和引擎不進 Git。
+
+參考 [learn-claude-code](https://github.com/shareAI-lab/learn-claude-code) 的工具分派與回合設計。每輪最多三步。模型在允許的選項中選擇查詢主題及追問，程式限制可呼叫的工具。agent.py 依地區、查閱日、截止時間和異動狀態過濾資料，與前端共用 checklists.js。只有明確回答才會加入條件文件。按「帶入文件助手」後才套用，不能由模型代送件。每次回覆下方會標示實際使用的模式。
+
+本機模型初次推論需等待，可能誤解語意。若頁面顯示資料過期，先核對來源，不要只修改查閱日期。請勿從外網開放服務。GitHub 只有程式碼，沒有使用者個案或線上服務。

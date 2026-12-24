@@ -54,7 +54,7 @@ class LocalService(unittest.TestCase):
             c.close()
 
     def test_ui_and_private_files(self):
-        self.assertIn("小燈臺".encode(), self.request("/")[1])
+        self.assertIn("恩典有路".encode(), self.request("/")[1])
         for path in ["/server.py", "/.git/config", "/../server.py", "/.env"]:
             self.assertEqual(404, self.request(path)[0])
 
@@ -72,3 +72,13 @@ class LocalService(unittest.TestCase):
         with patch.dict(os.environ, {"LAMP_MODEL": ""}):
             self.assertEqual((200, b"[]"), self.request("/classify", b"test", **hdr))
             self.assertFalse(json.loads(self.request("/config")[1])["model"])
+
+    def test_agent_contract(self):
+        hdr = {"Origin": "http://" + server.host, "X-Lamp": "1"}
+        with patch.object(server.engine,"available",False):
+            payload = json.dumps({"text":"房東漲房租"}).encode()
+            status, body = self.request("/agent",payload,**hdr)
+            self.assertEqual(200,status)
+            self.assertEqual("rules",json.loads(body)["mode"])
+            self.assertEqual(422,self.request("/agent",b"{}",**hdr)[0])
+            self.assertEqual(413,self.request("/agent",b"x"*16001,**hdr)[0])

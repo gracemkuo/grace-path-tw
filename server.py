@@ -1,6 +1,9 @@
 import base64,subprocess,json,os,webbrowser,sys,re,urllib.request,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+import agent, inference, atexit
+engine=inference.LocalModel()
+atexit.register(engine.close)
 root=Path(__file__).resolve().parent
 def ocr(b):
  p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-File',str(root/'ocr.ps1')],input=base64.b64encode(b)+b'\n',capture_output=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
@@ -22,16 +25,28 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
   name=self.path.split('?')[0][1:] or 'index.html'
-  if name=='config':return self.send(json.dumps({'model':bool(os.getenv('LAMP_MODEL'))}).encode())
-  if name not in ['index.html','resources.js','status.js','app.js','style.css']:return self.send_error(404)
+  if name=='config':return self.send(json.dumps({'model':bool(os.getenv('LAMP_MODEL')), 'agent': engine.available}).encode())
+  if name=='companions.png':return self.send((root/name).read_bytes(),'image/png')
+  if name not in ['chat.js','checklists.js','index.html','resources.js','status.js','app.js','style.css']:return self.send_error(404)
   self.send((root/name).read_bytes(),{'html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]])
  def do_POST(self):
-  if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.headers.get('X-Lamp')!='1':return self.send_error(403)
-  n=int(self.headers.get('Content-Length',0))
-  if not 0<n<=7000000 or self.path not in ['/ocr','/classify']:return self.send_error(400)
+  if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.headers.get('X-Lamp')!='1':
+   # Drain small rejected requests so Windows doesn't reset the socket before the 403 arrives.
+   size=self.headers.get('Content-Length','')
+   if size.isdecimal() and len(size)<=4 and int(size)<=4096:
+    self.connection.settimeout(1)
+    try:self.rfile.read(int(size))
+    except OSError:pass
+   return self.send_error(403)
+  try:n=int(self.headers.get('Content-Length',0))
+  except ValueError:return self.send_error(400)
+  if self.path=='/agent' and n>16000:return self.send_error(413)
+  if not 0<n<=7000000 or self.path not in ['/ocr','/classify','/agent']:return self.send_error(400)
   try:
    b=self.rfile.read(n)
-   if self.path=='/ocr':
+   if self.path=='/agent':
+    result=agent.run(json.loads(b),engine if engine.available else None)
+   elif self.path=='/ocr':
     if not b.startswith((b'\x89PNG',b'\xff\xd8')):return self.send_error(415)
     result=ocr(b)
    else:result=classify(b.decode())
@@ -47,8 +62,9 @@ def watch():
   except Exception: print('Please check status.js or run refresh.py manually')
   time.sleep(86400)
 if __name__=='__main__':
- host='127.0.0.1:18743'
- with ThreadingHTTPServer(('127.0.0.1',18743),Handler) as server:
+ port=int(os.getenv('LAMP_PORT','18743'))
+ host=f'127.0.0.1:{port}'
+ with ThreadingHTTPServer(('127.0.0.1',port),Handler) as server:
   print('http://'+host+'   Ctrl+C to stop')
   if '--test' not in sys.argv:
    threading.Thread(target=watch,daemon=True).start()

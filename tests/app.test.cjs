@@ -20,7 +20,7 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['resources.js','status.js','app.js']) {
+  for (const f of ['resources.js','status.js','checklists.js','chat.js','app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={}");

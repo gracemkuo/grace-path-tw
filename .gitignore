@@ -17,3 +17,7 @@ private/
 .vscode/
 .DS_Store
 Thumbs.db
+*.gguf
+*.exe
+*.dll
+*.zip
