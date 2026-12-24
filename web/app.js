@@ -29,15 +29,20 @@ function render(){
  if(fid){const el=$(fid);if(el&&el.focus){el.focus({preventScroll:true});if(sel&&el.setSelectionRange)try{el.setSelectionRange(sel[0],sel[1])}catch{}}}
 }
 const toolset={classify(s){
- let hits=[];for(let [r,k] of [[/更生|出獄|出監|坐牢|服刑/,'aftercare'],[/街友|遊民|無家|流浪/,'homeless streetnat'],[/呼吸器|氧氣|抽痰|維生器材/,'powernat aid'],[/罕病|罕見/,'rare tfrdaid'],[/復康|(?<!直)接送|(?:坐車|交通).*(?:看病|看醫|醫院)|(?:看病|看醫|醫院).*(?:坐車|交通)/,'fukang ltcride'],[/尿布|奶粉|食物銀行|物資/,'food ccra help'],[/電費|水費|瓦斯|[停斷][水電]/,'urgent tzuchi help'],[/急難|救急|慈善|基金會/,'urgent tzuchi pxaid redcross privlist'],[/助聽器|輔具|輪椅/,'aid discard'],[/學貸|就學貸款/,'loan'],[/失智|走丟|走失/,'dementia care'],[/發展遲緩|早療|早期療育/,'earlytpe childhealth'],[/移工|欠薪|(?:沒|不)(?:有)?(?:給|發|付)(?:我)?(?:薪|工資)/,'labor wage'],[/房租|租金|房東|租屋/,'rent rentmgr'],[/懷孕|孕婦|生產|產檢|生孩子/,'birth prenatal preg'],[/喪葬|過世|往生/,'funeralnat survivor laborsurvivor'],[/職災|工傷|上班受傷/,'injury'],[/健保費|欠健保/,'nhihelp'],[/憂鬱|失眠|心情/,'calm talk15'],[/原住民/,'indigpension indigedu'],[/榮民/,'vet'],[/老農|農民|漁民/,'farmer farmins'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒有?錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/長輩|長照|失能|照顧|老人|中風|臥床|看護/,'care carer elder oldpension ltcpay'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health nanshan tzuchi'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外籍/,'foreign']])if(r.test(s))hits.push(...k.split(' '));return hits},
+ let hits=[];for(let [r,k] of [[/更生|出獄|出監|坐牢|服刑/,'aftercare'],[/街友|遊民|無家|流浪/,'homeless streetnat'],[/呼吸器|氧氣|抽痰|維生器材/,'powernat aid'],[/罕病|罕見/,'rare tfrdaid'],[/復康|(?<!直)接送|(?:坐車|交通).*(?:看病|看醫|醫院)|(?:看病|看醫|醫院).*(?:坐車|交通)/,'fukang ltcride'],[/尿布|奶粉|食物銀行|物資/,'food ccra help'],[/電費|水費|瓦斯|[停斷][水電]/,'urgent tzuchi help'],[/急難|救急|慈善|基金會/,'urgent tzuchi pxaid redcross privlist'],[/助聽器|輔具|輪椅/,'aid discard'],[/學貸|就學貸款/,'loan'],[/失智|走丟|走失/,'dementia care'],[/發展遲緩|早療|早期療育/,'earlytpe childhealth'],[/移工|欠薪|(?:沒|不)(?:有)?(?:給|發|付)(?:我)?(?:薪|工資)/,'labor wage'],[/房租|租金|房東|租屋/,'rent rentmgr'],[/懷孕|孕婦|生產|產檢|生孩子/,'birth prenatal preg'],[/喪葬|過世|往生|火化|骨灰/,'funeralnat funerallow cremfree survivor laborsurvivor'],[/職災|工傷|上班受傷/,'injury'],[/健保費|欠健保/,'nhihelp'],[/憂鬱|失眠|心情/,'calm talk15'],[/原住民/,'indigpension indigedu'],[/榮民/,'vet'],[/老農|農民|漁民/,'farmer farmins'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒有?錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/看護|住院|開刀/,'nurse'],[/長輩|長照|失能|照顧|老人|中風|臥床|看護/,'care carer elder oldpension ltcpay'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health nanshan tzuchi'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外籍/,'foreign']])if(r.test(s))hits.push(...k.split(' '));return hits},
  // 上面的規則都沒對到時，用資源清單自己的關鍵詞找。太籠統的詞不算。
  lookup(s){const t=s.replaceAll('台','臺'),vague=/^(補助|津貼|福利|申請|經濟|證明|補件|家庭|諮詢|協助|政府|服務|免費|臺北.?|費用|生活|照顧)$/
   return resources.map(r=>[r.id,r.tags.split(' ').filter(w=>w.length>1&&!vague.test(w)&&t.includes(w)).join('').length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0])},
  search(ids){const ok=r=>r&&!(!['未確認','臺北市'].includes(area)&&r.scope==='臺北市')&&!expired(r);return [...new Set(ids.map(id=>ok(pick(id))?id:fallback[id]))].map(pick).filter(ok)},
- // 知道縣市後，補上當地窗口、生育與長者項目。規則和 services/agent/loop.py 的 nearby 相同。
- nearby(rr,ids){if(area==='臺北市'||!counties.includes(area)||!rr.length)return rr
- const has=xs=>xs.some(x=>ids.includes(x)),near=resources.filter(r=>r.scope===area&&!expired(r)&&(r.type==='窗口'||r.group.includes('懷孕育兒')&&has(['birth','baby'])||r.group.includes('長者')&&has(['elder','care'])))
- return [...new Set([rr[0],...near,...rr])]}}
+ // 知道縣市後，補上當地窗口、生育與長者項目，以及和主題相符的實物銀行、輔具、看護、喪葬項目。
+ // 規則和 services/agent/loop.py 的 nearby 相同。當地有看護或喪葬規定時，不再列全國的概略說明。
+ nearby(rr,ids){if(!counties.includes(area)||!rr.length)return rr
+ const has=xs=>xs.some(x=>ids.includes(x)),here=resources.filter(r=>r.scope===area&&!expired(r)),
+ exact=here.filter(r=>localTopics.some(([end,xs])=>end.test(r.id)&&has(xs))),
+ near=area==='臺北市'?[]:here.filter(r=>r.type==='窗口'||r.group.includes('懷孕育兒')&&has(['birth','baby'])||r.group.includes('長者')&&has(['elder','care'])),
+ rest=rr.filter(r=>!(r.id==='nursenat'&&exact.some(x=>/nurse(65)?$/.test(x.id))||r.id==='funerallaw'&&exact.some(x=>x.id.endsWith('funeral'))))
+ return [...new Set([...(rest[0]===rr[0]?[rr[0]]:[]),...exact,...near,...rest])]}}
+const localTopics=[[/food$/,['food']],[/aidctr$/,['aid','disabled']],[/nurse(65)?$/,['nurse']],[/funeral$/,['funeralnat']],[/ask$/,['nurse','funeralnat']]]
 // 臺北市項目不適用，或項目已截止時，依 data/fallback.js 改列全國或新年度的項目。
 const expired=r=>Date.now()>Date.parse(r.checked+'T00:00:00+08:00')+30*864e5||(r.until&&Date.now()>Date.parse(r.until))||audit.sources[r.url]?.state==='異動待核'
 async function post(endpoint,b){const r=await fetch('/'+endpoint,{method:'POST',headers:{'X-Grace-Path':'1'},body:b});if(!r.ok)throw Error();return r.json()}
@@ -65,7 +70,7 @@ async function ask(s){
  if(age){facts.age=age[1];if(['0','1','一'].includes(facts.age))ids.unshift('baby')}
  if(/不想回答|跳過/.test(s)){facts[turn]='skip'}
  else if(/離職證明/.test(s)||turn==='job'&&/^(有|沒有|還沒|拿不到)$/.test(s)){facts.job=negative||/還沒/.test(s)?'no':'yes';ids.unshift('work');if(!/低收/.test(s))ids=ids.filter(x=>x!=='low')}
- if(/沒錢吃|食物|餐費|吃飯/.test(s))ids.unshift('help')
+ if(/沒錢吃|食物|餐費|吃飯/.test(s))ids.unshift('help','food')
  if(/未核准|不予核定/.test(s))ids.unshift('legal')
  }
  if(model&&!risk&&!urgent&&!doc){$('wait').textContent=' 正在本機分析…';try{ids.push(...await post('classify',s));used=true}catch{}}

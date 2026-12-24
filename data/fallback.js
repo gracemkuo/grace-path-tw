@@ -7,5 +7,8 @@ window.fallback = {
   "family": "famnat",
   "health": "urgent",
   "rent": "rent116",
-  "homeless": "streetnat"
+  "homeless": "streetnat",
+  "nurse": "nursenat",
+  "funerallow": "funerallaw",
+  "aid": "aidnat"
 }

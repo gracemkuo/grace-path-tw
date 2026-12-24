@@ -107,6 +107,17 @@ class AgentTests(TestCase):
         self.assertNotIn("tccgbirth",r["ids"])
         self.assertIn("matsubirth",ask("我懷孕了，住在馬祖")["ids"])
 
+    def test_care_funeral_food_and_aid_follow_the_county(self):
+        for text, own in (("需要食物銀行","khcgfood"),("要買輪椅","khcgaidctr"),("媽媽住院請看護","khcgnurse"),("家人過世","khcgfuneral")):
+            r=ask("我住高雄，"+text)
+            self.assertIn(own,r["ids"][:4],text)
+            self.assertFalse({"nursenat","funerallaw"}&set(r["ids"]),text)
+        self.assertTrue({"elandask","nursenat"}<=set(ask("我住宜蘭，媽媽住院請看護")["ids"]))
+        r=ask("我住臺北市，家人過世")
+        self.assertIn("funerallow",r["ids"])
+        self.assertNotIn("tpefood",r["ids"])
+        self.assertIn("tpefood",ask("我住臺北市，需要食物銀行")["ids"])
+
     def test_other_county_is_asked_and_bare_hsinchu_is_not_guessed(self):
         r=ask("其他縣市",ask("我懷孕了")["state"])
         self.assertEqual("county",r["state"]["pending"])

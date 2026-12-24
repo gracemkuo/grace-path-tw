@@ -27,7 +27,7 @@ TAGS = {
     "baby": "嬰兒 寶寶 育兒津貼", "health": "醫療 住院 看病", "care": "長照 長輩 失能 中風 臥床",
     "school": "學費", "legal": "債務 討債 法扶", "disabled": "身障 身心障礙",
     "elder": "老人 年長 敬老", "farmer": "老農 農民 漁民", "birth": "懷孕 孕婦 生產 產檢 生孩子",
-    "funeralnat": "喪葬 過世 往生", "injury": "職災 工傷 上班受傷", "nhihelp": "健保費",
+    "funeralnat": "喪葬 過世 往生 火化 骨灰", "nurse": "看護 住院 開刀", "injury": "職災 工傷 上班受傷", "nhihelp": "健保費",
     "calm": "憂鬱 失眠 心情", "indigpension": "原住民", "vet": "榮民",
     "food": "奶粉 尿布 食物銀行 物資", "urgent": "電費 水費 瓦斯 停電 斷電 停水 斷水", "loan": "學貸 就學貸款",
     "aid": "助聽器 輔具 輪椅", "dementia": "失智 走丟 走失",
@@ -39,7 +39,7 @@ CHOICES = {
     "child": "養育子女", "baby": "嬰幼兒", "care": "長照", "health": "醫療",
     "disabled": "身障", "elder": "年長者", "school": "學費", "foreign": "新住民",
     "labor": "薪資糾紛", "legal": "法律債務", "family": "家庭變故", "help": "不明或急難",
-    "birth": "懷孕生產", "farmer": "農漁民", "funeralnat": "家人過世", "injury": "職業災害",
+    "birth": "懷孕生產", "farmer": "農漁民", "funeralnat": "家人過世", "nurse": "住院看護", "injury": "職業災害",
     "nhihelp": "健保費", "calm": "情緒困擾", "indigpension": "原住民", "vet": "榮民",
     "food": "食物與日用品", "urgent": "水電費或急難", "loan": "就學貸款", "aid": "輔具", "dementia": "失智",
     "aftercare": "出獄後協助", "homeless": "街友", "powernat": "醫療器材電費", "fukang": "就醫接送",
@@ -48,7 +48,7 @@ RELATED = {
     "work": ["job", "early", "train"], "child": ["ccf", "childnat"], "care": ["carer", "ltcpay"],
     "elder": ["oldpension", "ltcpay", "dentnat"], "birth": ["prenatal", "preg", "parentleave"],
     "school": ["k9aid", "hsaid", "uniaid"], "health": ["nanshan", "tzuchi", "majorill", "nhihelp"],
-    "disabled": ["discard", "aid"], "farmer": ["farmins"], "funeralnat": ["survivor", "laborsurvivor"],
+    "disabled": ["discard", "aid"], "farmer": ["farmins"], "funeralnat": ["funerallow", "cremfree", "survivor", "laborsurvivor"],
     "calm": ["talk15", "talktpe"], "indigpension": ["indigedu", "indigaid"],
     "food": ["ccra"], "urgent": ["tzuchi", "pxaid", "redcross", "privlist"], "rent": ["rentmgr"], "fukang": ["ltcride"],
 }
@@ -81,15 +81,32 @@ def county_in(text):
                 return c
 
 
+LOCAL = [("food$", {"food"}), ("aidctr$", {"aid", "disabled"}), ("nurse(65)?$", {"nurse"}),
+         ("funeral$", {"funeralnat"}), ("ask$", {"nurse", "funeralnat"})]
+
+
 def nearby(results, rows, county, topics):
-    """Add the county's own window, birth and elder items once the county is known."""
-    if not results or county not in COUNTIES[1:]:
+    """Add the county's own windows and the local items that match the topics.
+
+    A county's own nursing or funeral rule replaces the general national note.
+    """
+    if not results or county not in COUNTIES:
         return results
-    near = [r for r in rows if r["scope"] == county and (
+    topics = set(topics)
+    here = [r for r in rows if r["scope"] == county]
+    exact = [r for r in here if any(re.search(end, r["id"]) and wanted & topics for end, wanted in LOCAL)]
+    near = [] if county == COUNTIES[0] else [r for r in here if
         r["type"] == "窗口"
-        or "懷孕育兒" in r["group"] and {"birth", "baby"} & set(topics)
-        or "長者" in r["group"] and {"elder", "care"} & set(topics))]
-    return results[:1] + near + [r for r in results[1:] if r not in near]
+        or "懷孕育兒" in r["group"] and {"birth", "baby"} & topics
+        or "長者" in r["group"] and {"elder", "care"} & topics]
+    covered = {nat for nat, end in (("nursenat", "nurse(65)?$"), ("funerallaw", "funeral$"))
+               if any(re.search(end, r["id"]) for r in exact)}
+    rest = [r for r in results if r["id"] not in covered]
+    ordered = []
+    for r in (rest[:1] if rest[:1] == results[:1] else []) + exact + near + rest:
+        if r not in ordered:
+            ordered.append(r)
+    return ordered
 
 
 def update(facts, pending, text):
@@ -222,7 +239,8 @@ def run(data, model, now=None):
                 if r not in results:
                     results.append(r)
                 break
-        results[:] = nearby(results, [r for r in rows if usable(r,audit,now)], facts.get("county"), topics)
+        results[:] = nearby(results, [r for r in rows if usable(r,audit,now)], facts.get("county") or
+                            (COUNTIES[0] if facts.get("place") == "taipei" else None), topics)
         return {r["id"]:r["name"] for r in results}
 
     def checklist(_):

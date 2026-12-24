@@ -128,6 +128,23 @@ test('every county can be chosen and lists its own items first',()=>{
   run("scope='僅全臺';filterList()");
   assert.doesNotMatch(element('matches').innerHTML,/（高雄市）/);
 });
+test('hospital care, funeral, food and aid items follow the county',()=>{
+  const {run}=load();
+  const ids=(county,text)=>[...run('area='+JSON.stringify(county)+';(t=>toolset.nearby(toolset.search(t),t).map(r=>r.id))(toolset.classify('+JSON.stringify(text)+'))')];
+  for(const c of run('counties.slice()')){
+    const own=end=>run('resources.filter(r=>r.scope==='+JSON.stringify(c)+').map(r=>r.id)').filter(id=>end.test(id));
+    for(const [text,end] of [['我要找食物銀行',/food$/],['我要買輪椅',/aidctr$/],['媽媽住院要請看護',/nurse(65)?$|ask$/],['家人過世，喪葬費付不出來',/funeral$|ask$|^funerallow$/]]){
+      const got=ids(c,text).slice(0,4),want=own(end);
+      assert.ok(want.length,c+text);assert.ok(want.some(id=>got.includes(id)),c+text+got);
+    }
+  }
+  assert.equal(ids('高雄市','媽媽住院要請看護')[0],'khcgnurse');
+  assert.ok(!ids('高雄市','媽媽住院要請看護').includes('nursenat'));
+  assert.ok(ids('宜蘭縣','媽媽住院要請看護').includes('nursenat'));
+  assert.ok(ids('臺北市','媽媽住院要請看護').includes('nurse'));
+  assert.ok(ids('高雄市','家人過世').includes('cremfree'));
+  assert.ok(!ids('高雄市','我失業了').some(id=>/food$|aidctr$|nurse|funeral$|ask$/.test(id)));
+});
 test('chat adds local items and asks which county',async()=>{
   const {run,element}=load();
   await run("ask('我懷孕了，住在台東')");
