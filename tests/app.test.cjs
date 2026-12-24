@@ -437,9 +437,10 @@ test('feedback can go by email without any conversation',()=>{
 })
 
 // Public-build statistics: fixed names only, never user input or crisis calls.
-function loadStats({code='demo',hostname='gracemkuo.github.io',nav={}}={}) {
-  const sent=[], on={}, notes=[];
+function loadStats({code='demo',hostname='gracemkuo.github.io',nav={},counter={ok:false}}={}) {
+  const sent=[], on={}, notes=[], fetched=[];
   const sandbox={
+    fetch:async u=>{fetched.push(u);if(counter instanceof Error)throw counter;return counter},
     URL, URLSearchParams, page:'home', screen:{width:390},
     location:{hostname,host:hostname},
     navigator:{sendBeacon:u=>sent.push(new URL(u)),...nav},
@@ -456,20 +457,21 @@ function loadStats({code='demo',hostname='gracemkuo.github.io',nav={}}={}) {
   assert.match(source,/const statsCode='[a-z0-9-]*'/);
   vm.runInContext(source.replace(/const statsCode='[^']*'/,"const statsCode='"+code+"'"),sandbox);
   const click=selector=>on.click({target:{closest:s=>s===selector?{}:null}});
-  return {sandbox,sent,on,notes,click};
+  return {sandbox,sent,on,notes,fetched,click};
 }
 
 test('statistics stay off without a site code, off the public host, or on a privacy signal',()=>{
   for(const o of [{code:''},{hostname:'localhost'},{nav:{doNotTrack:'1'}},{nav:{globalPrivacyControl:true}}]){
-    const {sent,on,click,notes}=loadStats(o);
+    const {sent,on,click,fetched}=loadStats(o);
     on.hashchange();click('a[href="tel:1957"]');
     assert.equal(sent.length,0);
-    assert.equal(notes.length,o.code===''?0:1);
+    assert.equal(fetched.length,0);
   }
 });
 
 test('page views use known names once per visit and trim the referrer',()=>{
   const {sandbox,sent,on}=loadStats();
+  assert.equal(sent.shift().searchParams.get('p'),'visit');
   assert.equal(sent[0].host,'demo.goatcounter.com');
   assert.equal(sent[0].searchParams.get('p'),'/home');
   assert.equal(sent[0].searchParams.get('r'),'https://example.com');
@@ -491,4 +493,19 @@ test('actions are counted but crisis and other calls never are',()=>{
   assert.deepEqual(sent.map(u=>u.searchParams.get('p')),['call-1957','open-source','open-feedback','read-letter']);
   assert.ok(sent.every(u=>u.searchParams.get('e')==='true'));
   assert.doesNotMatch(sent.join(),/private/);
+});
+
+test('the footer shows visits only when a real number comes back',async()=>{
+  const settle=()=>new Promise(r=>setImmediate(r));
+  const good=loadStats({counter:{ok:true,json:async()=>({count:'1\u202f234'})}});
+  await settle();
+  assert.deepEqual(good.fetched,['https://demo.goatcounter.com/counter/visit.json']);
+  assert.match(good.notes.join(),/累積來訪 1,234 人次/);
+  good.sandbox.page='find';good.on.hashchange();
+  assert.equal(good.sent.filter(u=>u.searchParams.get('p')==='visit').length,1);
+  for(const counter of [{ok:false},new Error('offline'),{ok:true,json:async()=>({count:'0'})},{ok:true,json:async()=>({count:'<b>'})}]){
+    const {notes}=loadStats({counter});
+    await settle();
+    assert.equal(notes.length,0);
+  }
 });
