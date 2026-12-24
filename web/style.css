@@ -140,6 +140,9 @@ nav a{padding:12px 6px;min-height:48px;display:inline-flex;align-items:center}
 .brand img{width:40px;height:40px;flex:none}
 .resource-card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--rust);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
 .resource-card h3{margin-top:4px}
+.resource-card>.quick-ask{margin:8px 0 4px}
+.resource-card>.quick-ask+small{display:block}
+.resource-card>.quick-ask .call-guide{margin:6px 0 10px}
 .note.danger{background:var(--danger-bg);border:1px solid var(--danger);color:#5f1a10}
 .note.ok{background:var(--ok-bg);border:1px solid var(--ok)}
 .note.info{background:var(--info-bg);border:1px solid var(--info)}
