@@ -294,7 +294,7 @@ test('copy uses just the spoken words',async()=>{
 test('notices offer paper, text and phone without mixing sample and user tasks',()=>{
  const {run}=load()
  const html=run('notice()')
- for(const text of ['紙本或照片','貼上或輸入文字','直接打電話'])assert.ok(html.includes(text))
+ for(const text of ['拍照讀公文','選擇公文照片','貼上或輸入文字','直接打電話'])assert.ok(html.includes(text))
  assert.doesNotMatch(html,/&lt;small|textarea/)
  assert.match(run("noticeMode='paper';paperTopic='missing';notice()"),/補哪些文件/)
  assert.match(run("noticeMode='call';notice()"),/tel:1957/)
@@ -308,4 +308,24 @@ test('saving is offered only after adding a case and can be declined',()=>{
  assert.match(run("addPlans(['work']);devicePanel()"),/下次還要接著辦嗎/)
  assert.match(run('onlyNow=true;devicePanel()'),/這次不儲存/)
  assert.equal(run('localStorage.getItem(deviceKey)'),undefined)
+})
+
+test('notice separates issue dates from deadlines and follows a numbered list',()=>{
+ const {run}=load()
+ const result=run("noticeFacts('發文日期：民國115年12月1日。請於民國115年12月25日前補交下列文件。一、收入證明。二、戶籍謄本。')")
+ assert.equal(result.due,'民國115年12月25日')
+ assert.equal(result.needed.join(),'收入證明,戶籍謄本')
+ assert.equal(run("noticeFacts('請於文到次日起10日內補正收入證明').due"),'文到次日起10日內')
+ for(const x of ['請於2月30日前補件','請於3月1日前補件，4月2日前補交申請表','發文日期：116年2月1日。請補件。','請於3月15日前補交，免附學生證','不予核准，請於3月15日前補件']){
+  assert.equal(run('noticeFacts('+JSON.stringify(x)+').due'),'',x)
+ }
+ assert.equal(run("noticeFacts('免附學生證，請於3月1日前補件').needed.length"),0)
+ assert.equal(run("uncertainScan=true;noticeFacts(sample).due"),'')
+})
+test('photo entry points are separate, and home choices describe needs',()=>{
+ const {run}=load()
+ assert.match(run('notice()'),/capture="environment"/)
+ assert.match(run('notice()'),/id="album"/)
+ assert.doesNotMatch(run('home()'),/我是農民|我是新住民|我是漁民/)
+ assert.match(run("card(pick('farmer'))"),/農/)
 })

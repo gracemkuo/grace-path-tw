@@ -1,5 +1,5 @@
 // 公開試用版的差異都放在這裡，載入於 app.js 之後。
-// 公開版沒有後端、登入、照片辨識或真人值班，不能讓人以為有。
+// 公開版沒有後端、登入或真人值班，不能讓人以為有。
 // 自傷的判斷與 app.js 共用 data/safety.js
 const askBase=ask
 ask=async function(s){

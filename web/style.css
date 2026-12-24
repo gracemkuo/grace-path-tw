@@ -274,3 +274,17 @@ cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
  #device div button,.notice-step>button{width:100%;margin-right:0}
  .notice-step h2{font-size:1.35rem}
 }
+
+.mission-art{display:block;width:100%;height:auto;max-height:none;margin:24px auto;border-radius:20px}
+.photo-actions{display:flex;gap:10px;margin:16px 0 8px}
+.photo-actions button{flex:1;margin:0;padding:14px 6px;text-align:center;font-size:1.125rem}
+.photo-actions input[hidden]{display:none}
+.notice-choices{margin-top:22px}
+#pic:not([hidden]){display:block;margin:12px auto;border-radius:10px}
+.notice-facts{padding:14px 18px;margin:16px 0;background:#eef5ec;border-radius:16px}
+.notice-facts h3{color:#275840}
+.notice-facts ul{padding-left:1.4em}
+#proof{padding:12px 0}
+@media(max-width:360px){.photo-actions{flex-direction:column}}
+
+#analysis:focus,#notice-step:focus,#paper-help:focus{outline:none}

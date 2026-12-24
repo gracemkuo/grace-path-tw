@@ -13,7 +13,8 @@ root=Path(__file__).resolve().parent
 WEB=['index.html','app.js','applications.js','chat.js','story.js','save.js','style.css','companions.png','favicon.svg','feedback.js']
 DATA=['safety.js','fallback.js','resources.js','status.js','checklists.js','docguide.js']
 PUBLIC={**{n:root/'web'/n for n in WEB},**{'data/'+n:root/'data'/n for n in DATA}}
-TYPES={'html':'text/html','css':'text/css','js':'text/javascript','png':'image/png','svg':'image/svg+xml'}
+PUBLIC.update({'ocr/'+p.name:p for p in (root/'vendor'/'ocr').iterdir() if p.suffix in ('.js','.gz')})
+TYPES={'gz':'application/octet-stream','html':'text/html','css':'text/css','js':'text/javascript','png':'image/png','svg':'image/svg+xml'}
 def ocr(b):
  p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-File',str(root/'services'/'ocr.ps1')],input=base64.b64encode(b)+b'\n',capture_output=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
  if p.returncode:raise RuntimeError(p.stderr.decode('utf8','replace')[:800])

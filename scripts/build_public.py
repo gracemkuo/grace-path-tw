@@ -2,7 +2,7 @@
 """從 web/ + data/ + public/ 產生公開試用版 dist-public/。
 
 用法：python3 scripts/build_public.py
-公開版沒有後端、登入、照片辨識或真人值班；差異集中在 public/public.js。
+公開版沒有後端、登入或真人值班，照片辨識在瀏覽器執行；差異集中在 public/public.js。
 """
 import hashlib
 import re
@@ -50,6 +50,8 @@ def main() -> None:
         shutil.rmtree(DIST)
     (DIST / 'data').mkdir(parents=True)
 
+    shutil.copytree(ROOT / 'vendor' / 'ocr', DIST / 'ocr')
+    shutil.copy(ROOT / 'public' / 'reading.webp', DIST / 'reading.webp')
     image = convert_image()
     for f in sorted((ROOT / 'web').iterdir()):
         if f.name in ('index.html', 'companions.png'):
@@ -58,6 +60,7 @@ def main() -> None:
         if f.name == 'story.js':
             text = text.replace('companions.png', image)
         if f.name == 'app.js':
+            text = text.replace("online=location.protocol==='http:'", "online=false")
             # 理念頁只出現在公開版選單
             text = text.replace("human:'找真人'}", "human:'找真人',about:'理念'}")
             text = text.replace('track,audit:monitor})', 'track,audit:monitor,about})')

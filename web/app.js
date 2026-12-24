@@ -24,6 +24,7 @@ function render(){
  if(pendingRequest){version++;pendingRequest=false}
  const prev=page,active=document.activeElement,fid=active&&active.id,sel=active&&'selectionStart' in active?[active.selectionStart,active.selectionEnd]:null,y=window.scrollY||0
  page=location.hash.slice(1)||'home';if(page==='docs')page='track';if(!Object.hasOwn(pages,page)&&!['desk','audit'].includes(page))page='home'
+ if(prev==='letter'&&page!=='letter')clearPhoto()
  const same=prev===page
  $('menu').innerHTML=Object.entries(pages).map(([id,title])=>'<a class="'+(id===page?'on':'')+'" href="#'+id+'">'+title+'</a>').join('')
  $('screen').className=page+(same?'':' page-in')
@@ -154,14 +155,15 @@ function noticeChoice(mode,title,hint){
 }
 function notice(){
  const menu='<h1>收到通知，看不懂怎麼辦？</h1><p>選一個方便的方式開始。</p>'
- if(!noticeMode)return menu+'<div class="notice-choices">'+
-  noticeChoice('paper','我手上有紙本或照片','對照信上的幾個字，不用打字')+
+ if(!noticeMode)return menu+photoChoices()+'<div class="notice-choices">'+
+  noticeChoice('paper','我想自己看信上的字','對照信上的幾個字，不用打字')+
   noticeChoice('text','我可以貼上或輸入文字','只要一兩句，幫你找日期和文件')+
   noticeChoice('call','我想直接打電話問','準備一段可以照著念的話')+
   '</div>'+B('先看一次示範',"startNotice('example')",'demo-link')
  const back=B('‹ 換個方式',"startNotice('')",'demo-link')
  let body=''
- if(noticeMode==='paper'){
+ if(noticeMode==='photo')body=scanPanel()
+ else if(noticeMode==='paper'){
   const row=topicsOnPaper[paperTopic]
   body='<h2>信上有看到哪些字？</h2><p>看「主旨」或「說明」，點一下最像的選項。</p>'+
    Object.entries(topicsOnPaper).map(([key,[label]])=>B(label,"paperTopic='"+key+"';render();revealNotice('paper-help')",paperTopic===key?'primary':'')).join('')+
@@ -174,7 +176,7 @@ function notice(){
   B('換我試試看',"startNotice('text')",'primary')+B('我只有紙本',"startNotice('paper')")
  }else{
   body='<h2>找出信上要你做的事</h2><p>找「請於」或「補件」附近的一兩句，打字或貼在下面。請略過姓名、證號、地址和案號。</p>'+
-   (online?'<label>本機試用，限虛構通知。可選圖片辨識<input type="file" accept="image/*" onchange="readPhoto(this.files[0])"></label><img id="pic" alt="通知預覽" hidden><p id="ocrmsg" role="status"></p>':'<small>文字只在這個瀏覽器裡處理。手機上可先長按文字選「複製」，再長按下方空格選「貼上」。</small>')+
+   '<small>文字只在這個瀏覽器裡處理。手機上可先長按文字選「複製」，再長按下方空格選「貼上」。</small>'+
    '<textarea id="raw" rows="3" maxlength="6000" aria-label="通知上的文字" placeholder="例如，請於 3 月 15 日前補交收入證明。" oninput="editNotice(this.value)">'+E(letter)+'</textarea>'+
    B('幫我找重點','readNoticeText()','primary')+B('清空文字','editNotice("");$("raw").value="";$("raw").focus()')+
    '<div id="analysis" tabindex="-1" aria-live="polite"></div>'
@@ -182,7 +184,7 @@ function notice(){
  return back+'<div class="notice-step" tabindex="-1" id="notice-step">'+body+'</div>'
 }
 function startNotice(mode){
- noticeMode=mode;paperTopic='';render()
+ clearPhoto();noticeMode=mode;paperTopic='';render()
  revealNotice(mode?'notice-step':'screen')
 }
 function revealNotice(id){
@@ -192,7 +194,7 @@ function revealNotice(id){
 }
 function editNotice(value){
  letter=value;noticeRead=false;$('analysis').innerHTML=''
- if(!value&&$('pic')){$('pic').hidden=true;$('ocrmsg').textContent=''}
+ if(!value&&$('ocrmsg'))$('ocrmsg').textContent='請對照照片重新輸入。'
 }
 function readNoticeText(){
  if(!letter.trim()){
@@ -202,11 +204,14 @@ function readNoticeText(){
  noticeRead=true;parseNotice()
  $('analysis').focus({preventScroll:true});$('analysis').scrollIntoView({block:'start'})
 }
-function showNoticeResult({bad,ok,names,dates,contact}){
+function showNoticeResult({bad,ok,names,needed,dates,due,contact}){
  const question=bad?topicsOnPaper.denied[2]:ok?'我收到補件通知。'+(names.length?'信上提到「'+names.join('、')+'」，請問哪些要交？':'請問要補哪些文件？')+'最晚哪一天交？可以怎麼送？':topicsOnPaper.other[2]
  $('analysis').innerHTML='<h2>接下來怎麼做？</h2><p>'+(bad?'這可能是未通過或要求返還的通知。請保留原件、記下收到的日期，儘快向承辦人或法扶確認原因和救濟期限。':ok?'可能要補交資料。先向承辦人確認要交哪些、各幾份。':'只看這段還無法安全判讀，先打電話問清楚，不要急著交文件。')+'</p>'+
- '<p><b>信裡提到的文件</b>　'+(names.length?names.join('、')+'（不一定都要交）':'沒找到，請向承辦人確認')+'</p>'+
- '<p><b>信裡的日期</b>　'+(dates.length?E(dates.join('、'))+'，不一定是截止日。':'沒找到，請直接問最晚哪一天。')+'</p>'+
+ (fromPhoto?'<div class="note">'+(uncertainScan?'照片有些模糊，請重新拍攝或對照原文。':'這是照片辨識結果，可能讀錯字。請對照原件，並向承辦人確認。')+'</div>':'')+
+ '<div class="notice-facts"><h3>可能要補什麼？</h3>'+(needed.length?'<ul>'+needed.map(n=>'<li>'+E(n)+'</li>').join('')+'</ul>':'<p>沒有把握，請先詢問承辦人。</p>')+
+ '<h3>可能的補件期限</h3><p>'+(due?E(due)+(/內$/.test(due)?'（請確認從哪天起算）':'（請對照原件）'):'無法確定，請儘快向承辦人確認。')+'</p></div>'+
+ (names.length!==needed.length?'<p>信裡提到的文件（未必都要交）　'+E(names.join('、'))+'</p>':'')+
+ (dates.some(d=>d!==due)?'<p>其他日期線索　'+E(dates.filter(d=>d!==due).join('、'))+'，不一定是截止日。</p>':'')+
  '<p><b>可以找誰</b>　'+E(contact.join('、')||'找信上的承辦人或發文單位')+'</p>'+callGuide('您好，'+question)+
  '<details class="bundle"><summary>把這件事加到「我的申請」</summary><p>選擇這封信是問哪一項申請，再確認要做的事。請不要填個資。</p>'+picker()+
  '<label>要做的事<textarea maxlength="500" id="newtask">'+E(preview)+'</textarea></label>'+B('確認加入待辦','addNoticeTask()','primary')+'</details>'+(bad?card(pick('legal')):'')
@@ -221,14 +226,129 @@ function addNoticeTask(){
  plan().extra.push(text);saveDevice();go('track')
 }
 const sample='請於民國116年3月15日前補送薪資證明及學生證影本，供審查。承辦人：範例窗口。'
-async function readPhoto(f){if(!f)return;const msg=$('ocrmsg'),raw=$('raw');msg.textContent='正在辨識…';noticeRead=false;raw.value=letter='';$('analysis').innerHTML='';try{
- let bmp=await createImageBitmap(f),c=document.createElement('canvas'),ratio=Math.min(1,2200/Math.max(bmp.width,bmp.height));c.width=bmp.width*ratio;c.height=bmp.height*ratio;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close()
- let b=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.94));if(!msg.isConnected)return;$('pic').src=c.toDataURL('image/jpeg',.7);$('pic').hidden=false
- let t=await post('ocr',b);if(!msg.isConnected)return;if(!t.trim())throw Error();letter=raw.value=t.slice(0,6000);msg.textContent='請先對照照片修改錯字，再按「幫我找重點」。'}catch{msg.textContent='未能辨識。請重拍清晰正面照，或手動輸入後找真人核對。'}}
-function parseNotice(){let x=letter.replace(/\s/g,''),dates=x.match(/(?:民國)?\d{2,4}[年.\/-]\d{1,2}[月.\/-]\d{1,2}日?|\d{1,2}月\d{1,2}日|(?:送達|文到|收受)[^，。]{0,10}日/g)||[],names=['薪資證明','收入證明','戶口名簿','戶籍謄本','離職證明','身分證','租賃契約','學生證','存摺','診斷證明','在學證明','申請表'].filter(y=>x.includes(y)),bad=/駁回|不予|未核准|未通過|不符|撤銷|訴願|追繳/.test(x),ok=!bad&&/補件|補送|補正|補交|補附/.test(x)&&!/免|無須|毋須|不必|不需|不用|不須|不再|已補|勿|不得|無需/.test(x)
- let contact=x.match(/(?:承辦人|聯絡人|電話|聯絡方式).{1,28}?(?=。|，|$)/g)||[]
- preview=ok&&names.length?'向承辦人核對補件項目、期限及送件方式：'+names.join('、'):'向原承辦人確認通知內容及期限'
- showNoticeResult({bad,ok,names,dates,contact})
+// Only the engine and model are fetched. No photo or OCR text leaves the page.
+let scanJob=null,fromPhoto=false,uncertainScan=false
+function stopScan(){
+ if(!scanJob)return
+ scanJob.cancelled=true
+ clearTimeout(scanJob.timer)
+ scanJob.worker?.terminate()
+ scanJob=null
+}
+function photoChoices(){
+ return '<div class="photo-actions">'+
+ B('拍照讀公文','document.getElementById("camera").click()','primary')+
+ B('選擇公文照片','document.getElementById("album").click()')+
+ '<input hidden id="camera" type="file" accept="image/*" capture="environment" onchange="readPhoto(this.files[0])">'+
+ '<input hidden id="album" type="file" accept="image/*" onchange="readPhoto(this.files[0])"></div>'+
+ '<small>一次拍一頁，對準整張紙，避開反光。小路會自動找補件和期限。照片只在這台裝置辨識，不會上傳。</small>'
+}
+function scanPanel(){
+ return '<h2>小路幫你讀這一頁</h2><p id="ocrmsg" role="status">正在準備繁體中文辨識，第一次可能需要一點時間。</p>'+
+ '<img id="pic" alt="本次選取的公文照片" hidden>'+
+ B('清除照片與文字','startNotice("")')+
+ '<div id="analysis" tabindex="-1" aria-live="polite"></div>'+
+ '<details id="proof" hidden><summary>對照照片，修改讀錯的字</summary><textarea id="raw" aria-label="辨識文字" rows="7" oninput="editNotice(this.value)"></textarea>'+
+ B('重新找重點','uncertainScan=false;readNoticeText()','primary')+'</details>'
+}
+function scanError(job){
+ if(job!==scanJob)return
+ stopScan()
+ $('ocrmsg').textContent='這一頁沒有讀清楚。請確認網路連線，靠近一點重拍，或改用清晰的 JPG、PNG 照片。'
+ $('analysis').innerHTML=B('重新拍照或選照片','startNotice("")','primary')+B('照著信上的字找','startNotice("paper")')+B('直接打電話問','startNotice("call")')
+}
+function loadReader(){
+ if(window.Tesseract)return Promise.resolve()
+ return new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src='ocr/tesseract.min.js'
+  script.onload=resolve;script.onerror=reject
+  document.head.appendChild(script)
+ })
+}
+async function readPhoto(file){
+ if(!file)return
+ stopScan()
+ noticeMode='photo';fromPhoto=true;noticeRead=false;uncertainScan=false;letter=''
+ render();revealNotice('notice-step')
+ const job=scanJob={cancelled:false}
+ job.timer=setTimeout(()=>scanError(job),100000)
+ const msg=$('ocrmsg')
+ try{
+  const pic=$('pic'),url=URL.createObjectURL(file)
+  const canvas=document.createElement('canvas')
+  try{
+   pic.src=url;await pic.decode()
+   if(job.cancelled)return
+   const scale=Math.min(1,2400/Math.max(pic.naturalWidth,pic.naturalHeight))
+   canvas.width=Math.round(pic.naturalWidth*scale);canvas.height=Math.round(pic.naturalHeight*scale)
+   const ctx=canvas.getContext('2d')
+   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height)
+   ctx.drawImage(pic,0,0,canvas.width,canvas.height)
+   pic.src=canvas.toDataURL('image/jpeg',.88);pic.hidden=false
+  }finally{URL.revokeObjectURL(url)}
+  await loadReader()
+  if(job.cancelled)return
+  const root=new URL('ocr/',document.baseURI).href
+  const worker=await Tesseract.createWorker('chi_tra',1,{
+   workerPath:root+'worker.min.js',workerBlobURL:false,corePath:root,langPath:root.slice(0,-1),
+   errorHandler:()=>scanError(job),
+   logger:m=>{if(!job.cancelled&&m.status==='recognizing text')msg.textContent='小路正在讀這一頁… '+Math.round(m.progress*100)+'%'}
+  })
+  if(job.cancelled){worker.terminate();return}
+  job.worker=worker
+  const {data}=await worker.recognize(canvas)
+  if(job.cancelled)return
+  if(!data.text||data.text.replace(/\s/g,'').length<5)throw Error()
+  uncertainScan=data.confidence<55
+  letter=$('raw').value=data.text.trim()
+  $('proof').hidden=false
+  msg.textContent='請對照照片確認文件、日期和「免附」等字眼。'
+  stopScan()
+  readNoticeText()
+ }catch{scanError(job)}
+}
+window.addEventListener('pagehide',()=>{if(fromPhoto){clearPhoto();if(page==='letter')render()}})
+function clearPhoto(){
+ stopScan()
+ if(fromPhoto){letter='';preview='';noticeMode='';noticeRead=false;fromPhoto=false;uncertainScan=false}
+}
+function noticeFacts(text){
+ const x=text.normalize('NFKC').replace(/\s/g,'')
+ const bad=/駁回|不予|未核准|未通過|不符|撤銷|訴願|追繳/.test(x)
+ const request=/補件|補送|補正|補交|補附|補齊|補繳|檢附|補提|補辦/
+ const neg=/免予|免附|免交|免補|免繳|免提供|無需補正|無須|毋須|不必|不需|不用|不須|不再|已補|勿|不得|無需|無庸|不予/
+ const ok=!bad&&!uncertainScan&&request.test(x)&&!neg.test(x)
+ const docs=/薪資證明|薪資單|收入證明|所得清單|財產清單|戶口名簿|戶籍謄本|離職證明(?:書)?|身[分份]證(?:明)?|租賃契約(?:書)?|租約|學生證|存摺(?:封面)?|診斷證明(?:書)?|醫療收據|醫療費用收據|在學證明|申請表|委託書|身心障礙證明|繳費證明|工作證明|切結書|出生證明(?:書)?/g
+ const dates=[],due=[],names=[],needed=[]
+ let listing=false
+ const datePattern=/(?:民國)?\d{2,4}[年.\/-]\d{1,2}[月.\/-]\d{1,2}日?|\d{1,2}月\d{1,2}日|(?:送達|文到|收受|收到|收文)(?:通知|本函|本通知|公文)?(?:之)?(?:次日|翌日|當日|之日|日)?(?:起|後)?[一二三四五六七八九十百零〇兩\d]+(?:個工作天|個工作日|工作天|工作日|天|日)內/g
+ for(const part of x.split(/[。；;！？]/)){
+  const files=part.match(docs)||[]
+  names.push(...files)
+  const numbered=/^(?:[一二三四五六七八九十百零〇兩\d]+[、.．:]|\([一二三四五六七八九十\d]+\))/.test(part)
+  if(ok&&(request.test(part)||(listing&&numbered)))needed.push(...files)
+  listing=(listing&&numbered)||(request.test(part)&&/下列|以下|如下|文件[:：]$/.test(part))
+  for(const hit of part.matchAll(datePattern)){
+   const date=hit[0],before=part.slice(0,hit.index),after=part.slice(hit.index+date.length)
+   dates.push(date)
+   if(ok&&(request.test(part)||/期限|截止/.test(part))&&!/(發文日期|核定日期|申請日期|出生日期)[:：]?$/.test(before)&&
+      (/內$/.test(date)||/^(?:以前|前|為止|止)/.test(after)||/(補件期限|補正期限|截止日期|期限至|最遲於)[:：]?$/.test(before)))due.push(date)
+  }
+ }
+ const unique=a=>[...new Set(a)]
+ const candidates=unique(due).filter(d=>{
+  if(/內$/.test(d))return true
+  const parts=d.match(/\d+/g).map(Number),day=parts.pop(),month=parts.pop()
+  return month>=1&&month<=12&&day>=1&&day<=[31,29,31,30,31,30,31,31,30,31,30,31][month-1]
+ })
+ return {bad,ok,names:unique(names),needed:unique(needed),dates:unique(dates),due:candidates.length===1&&unique(due).length===1?candidates[0]:'',
+ contact:x.match(/(?:承辦人|聯絡人|電話|聯絡方式).{1,28}?(?=。|，|$)/g)||[]}
+}
+function parseNotice(){
+ const result=noticeFacts(letter)
+ preview=result.needed.length?'向承辦人核對補件項目、期限及送件方式：'+result.needed.join('、'):'向原承辦人確認通知內容及期限'
+ showNoticeResult(result)
 }
 function handoff(desk){let t=ticket(),top='<h1>'+(desk?'公益顧問工作台':'找真人公益顧問')+'</h1><div class="note">本機演練，沒有外部人員在線。請用同一瀏覽器開兩個分頁扮演雙方。交接文字會留在此瀏覽器，試用後請清除。'+(desk?'':'<br><a target="_blank" href="#desk">開啟顧問工作台 ↗</a>')+'</div>'
  if(!desk)top+='<p>需要實際協助可直接撥 <a href="tel:1957">1957</a>，或聯絡原通知上的承辦人。</p>'+B('找各區社工',"searchFor('社工')")+B('查法扶',"searchFor('法扶')")
