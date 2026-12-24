@@ -435,3 +435,60 @@ test('feedback can go by email without any conversation',()=>{
  assert.match(decodeURIComponent(url),/查資源/)
  assert.doesNotMatch(decodeURIComponent(url),/private/)
 })
+
+// Public-build statistics: fixed names only, never user input or crisis calls.
+function loadStats({code='demo',hostname='gracemkuo.github.io',nav={}}={}) {
+  const sent=[], on={}, notes=[];
+  const sandbox={
+    URL, URLSearchParams, page:'home', screen:{width:390},
+    location:{hostname,host:hostname},
+    navigator:{sendBeacon:u=>sent.push(new URL(u)),...nav},
+    document:{
+      referrer:'https://example.com/search?q=private',
+      addEventListener:(type,fn)=>on[type]=fn,
+      querySelector:()=>({insertAdjacentHTML:(_,html)=>notes.push(html)}),
+    },
+    addEventListener:(type,fn)=>on[type]=fn,
+  };
+  sandbox.window=sandbox;
+  vm.createContext(sandbox);
+  const source=fs.readFileSync(path.join(__dirname,'../public/stats.js'),'utf8');
+  assert.match(source,/const statsCode='[a-z0-9-]*'/);
+  vm.runInContext(source.replace(/const statsCode='[^']*'/,"const statsCode='"+code+"'"),sandbox);
+  const click=selector=>on.click({target:{closest:s=>s===selector?{}:null}});
+  return {sandbox,sent,on,notes,click};
+}
+
+test('statistics stay off without a site code, off the public host, or on a privacy signal',()=>{
+  for(const o of [{code:''},{hostname:'localhost'},{nav:{doNotTrack:'1'}},{nav:{globalPrivacyControl:true}}]){
+    const {sent,on,click,notes}=loadStats(o);
+    on.hashchange();click('a[href="tel:1957"]');
+    assert.equal(sent.length,0);
+    assert.equal(notes.length,o.code===''?0:1);
+  }
+});
+
+test('page views use known names once per visit and trim the referrer',()=>{
+  const {sandbox,sent,on}=loadStats();
+  assert.equal(sent[0].host,'demo.goatcounter.com');
+  assert.equal(sent[0].searchParams.get('p'),'/home');
+  assert.equal(sent[0].searchParams.get('r'),'https://example.com');
+  on.hashchange();
+  assert.equal(sent.length,1);
+  for(const p of ['find','desk','我的證號']){sandbox.page=p;on.hashchange()}
+  assert.deepEqual(sent.map(u=>u.searchParams.get('p')),['/home','/find']);
+});
+
+test('actions are counted but crisis and other calls never are',()=>{
+  const {sent,on,click}=loadStats();
+  sent.length=0;
+  for(const n of ['1925','113','110','119','0212345678'])click('a[href="tel:'+n+'"]');
+  on.change({target:{id:'answer',value:'private'}});
+  on.change({target:{id:'album',files:[]}});
+  assert.equal(sent.length,0);
+  click('a[href="tel:1957"]');click('#screen a[target="_blank"]');click('button[onclick="openFeedback()"]');
+  on.change({target:{id:'album',files:[{name:'private.jpg'}]}});
+  assert.deepEqual(sent.map(u=>u.searchParams.get('p')),['call-1957','open-source','open-feedback','read-letter']);
+  assert.ok(sent.every(u=>u.searchParams.get('e')==='true'));
+  assert.doesNotMatch(sent.join(),/private/);
+});

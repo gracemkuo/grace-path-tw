@@ -74,7 +74,6 @@ def main() -> None:
     html = html.replace('../data/', 'data/')
     meta = (
         '<meta name="description" content="說出你遇到的困難，陪你找到可以問的福利和下一步。公開試用版。">'
-        '<meta name="robots" content="noindex">'
         '<meta property="og:title" content="恩典有路｜福利申請陪伴（試用版）">'
         '<meta property="og:description" content="說出你遇到的困難，陪你找到可以問的福利和下一步。">'
         '<meta property="og:type" content="website">'
@@ -90,7 +89,7 @@ def main() -> None:
     html = html.replace('<script src="story.js"></script>',
                         '<script src="about.js"></script><script src="story.js"></script>')
     html = html.replace('<script src="app.js"></script>',
-                        '<script src="app.js"></script><script src="public.js"></script>')
+                        '<script src="app.js"></script><script src="public.js"></script><script src="stats.js"></script>')
     html = stamp(html)
     (DIST / 'index.html').write_text(html, 'utf8', newline='\n')
     (DIST / '.nojekyll').write_text('', 'utf8')
