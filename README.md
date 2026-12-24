@@ -110,6 +110,11 @@ Windows x64 可在 PowerShell 執行 `./scripts/setup_model.ps1` 下載經指紋
 選用瀏覽器測試需安裝 Playwright 和 Chromium，或將 EDGE_PATH 設為 Edge 執行檔。執行 `node tests/story.cjs`。此測試僅使用暫存資料庫及模擬提供者，正式服務未提供模擬登入入口。
 
 
+## 圖像來源
+
+小狗「小路」、小羊「恩恩」、白鴿「橄欖」的插畫（`web/companions.png`）與 logo（`web/favicon.svg`）均由 AI 生成。
+
+
 ## 公開試用版部署
 
 公開版來源都在 `main`：`web/` + `data/` + `public/`。本機產生：
