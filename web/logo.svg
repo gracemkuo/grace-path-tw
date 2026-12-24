@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="恩典有路">
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#fff3dd"/>
+  <circle cx="45" cy="17" r="7" fill="#e9a13b"/>
+  <circle cx="45" cy="17" r="11" fill="none" stroke="#e9a13b" stroke-width="2" stroke-linecap="round" stroke-dasharray="2 5" opacity=".65"/>
+  <path d="M14 54 C24 46 18 38 28 33 C38 28 34 20 43 15" fill="none" stroke="#96401f" stroke-width="5" stroke-linecap="round"/>
+  <path d="M14 54 C24 46 18 38 28 33 C38 28 34 20 43 15" fill="none" stroke="#fff9ef" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1 6"/>
+  <ellipse cx="17" cy="49" rx="3.2" ry="4.2" fill="#5f4636" transform="rotate(-24 17 49)"/>
+  <ellipse cx="25" cy="40" rx="2.7" ry="3.6" fill="#5f4636" transform="rotate(18 25 40)"/>
+  <path d="M8 56 Q20 50 32 55 T58 54" fill="none" stroke="#7d9b57" stroke-width="3" stroke-linecap="round"/>
+</svg>
