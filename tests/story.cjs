@@ -41,6 +41,26 @@ const path=require('node:path'),root=path.resolve(__dirname,'..')
   await p.emulateMedia({reducedMotion:'reduce'})
   assert.equal(await p.evaluate(()=>document.getAnimations().length),0)
   await p.emulateMedia({reducedMotion:'no-preference'})
+  await click('給我們回饋')
+  assert(await p.locator('#feedback').isVisible())
+  assert.equal(await p.locator('#feedback a[target=_blank]').count(),2)
+  await click('關閉')
+  await click('生活費不夠')
+  await p.locator('.messages .reply .portrait').waitFor()
+  assert.deepEqual(await p.locator('.messages .speaker').allTextContents(),['你','小路'])
+  assert(await p.locator('.messages .note.danger').isVisible())
+  assert.equal(await p.locator('.messages details[open]').count(),0)
+  for(const width of [1280,768,481,390,320]){
+    await p.setViewportSize({width,height:740})
+    assert(await p.evaluate(()=>{
+      const rect=selector=>document.querySelector(selector).getBoundingClientRect()
+      return document.documentElement.scrollWidth<=innerWidth &&
+        rect('#say').top-rect('.messages').bottom>=16 &&
+        rect('.reply').top-rect('.user').bottom>=12 &&
+        [...document.querySelectorAll('.portrait')].every(el=>el.getBoundingClientRect().left>=0&&el.getBoundingClientRect().right<=innerWidth)
+    }), 'chat layout at '+width)
+  }
+  await click('重新聊')
   await click('備文件')
   await p.getByLabel('選擇申請項目').selectOption('work')
   await p.locator('.docs article input').first().check()

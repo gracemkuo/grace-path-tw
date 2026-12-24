@@ -14,7 +14,7 @@ ask=async function(s){
 const cardBase=card
 card=r=>cardBase(r).replace('>請顧問協助<','>我該怎麼問？<')
 const homeBase=home
-home=()=>homeBase().replaceAll('本機規則','依關鍵字查詢').replace('只用虛構情境，請勿輸入個資','不用寫姓名、證號或地址，內容不會傳出去')
+home=()=>homeBase().replaceAll('本機規則','依關鍵字查詢').replace('只用虛構情境，請勿輸入個資','不用寫姓名、證號或地址')
 handoff=function(){
   return '<h1>找真人協助</h1><p>這個網站沒有真人值班。下面的電話可以找到人，請先看服務時間。</p>'+
     (closed1957()?urgentNote():'')+
@@ -29,5 +29,5 @@ notice=()=>noticeBase().replace('拍照看懂政府公文','看懂政府公文')
   .replace(/只用虛構通知。圖片先.*?否定詞。/,'把通知上的文字貼到下面，不要貼姓名、身分證字號或地址。文字只在你的瀏覽器裡處理，不會傳出去。')
   .replace(/<div class="note">要辨識照片.*?<\/div>/,'')
 if(location.hash==='#desk')location.hash='#human'
-$('mode').textContent='公開試用版'
+$('mode').hidden=true
 render()

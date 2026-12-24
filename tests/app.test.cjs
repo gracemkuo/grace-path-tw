@@ -201,15 +201,14 @@ test('home does not say it will not auto-report',()=>{
   assert.doesNotMatch(run('home()'),/不會自動通報/);
 });
 
-test('feedback only stores page, choice and date',()=>{
-  const {run,element}=load();
-  run("location.hash='#docs';giveFeedback('資料可能錯了')");
-  const rows=JSON.parse(run("localStorage.getItem('grace-path-feedback-v1')"));
-  assert.equal(rows.length,1);
-  assert.deepEqual(Object.keys(rows[0]).sort(),['choice','date','page']);
-  assert.equal(rows[0].page,'備文件');
-  assert.match(element('feedback-status').innerHTML,/github\.com\/gracemkuo\/grace-path-tw\/issues\/new/);
-  assert.doesNotMatch(element('feedback-status').innerHTML,/ctx|對話內容=/);
+test('feedback links use only known pages and never transmit conversation or hash content',()=>{
+  const {run}=load();
+  const url=run("location.hash='#docs';ctx=['private'];feedbackUrl('資料錯誤')");
+  assert.equal(new URL(url).pathname,'/gracemkuo/grace-path-tw/issues/new');
+  assert.match(decodeURIComponent(url),/備文件/);
+  assert.doesNotMatch(decodeURIComponent(url),/private/);
+  assert.doesNotMatch(run("location.hash='#private';feedbackUrl('網站建議')"),/private/);
+  assert.equal(run("localStorage.getItem('grace-path-feedback-v1')"),undefined);
 });
 
 test('resource cards and crisis notes carry status classes',async()=>{

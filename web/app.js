@@ -91,7 +91,7 @@ async function ask(s){
  if(turn==='place')out+=B('住臺北市',"ask('我住臺北市')")+B('其他縣市',"ask('其他縣市')");else if(turn==='county')out+=counties.slice(1).map(c=>B(c,"ask('我住"+c+"')")).join('');else out+='<small>目前地區　'+area+'</small>'
  }
  ctx.push('<div class="user">'+E(s)+'</div><div class="reply">'+out+' '+A('找真人','human')+'</div>')
- if(!risk&&rr.length)ctx.push('<details open><summary>可能相關的服務（'+rr.length+'）</summary>'+rr.slice(0,4).map(card).join('')+(rr.length>4?'<details><summary>更多方向</summary>'+rr.slice(4).map(card).join('')+'</details>':'')+'</details>')
+ if(!risk&&rr.length)ctx.push('<details><summary>可能相關的服務（'+rr.length+'）</summary>'+rr.slice(0,4).map(card).join('')+(rr.length>4?'<details><summary>更多方向</summary>'+rr.slice(4).map(card).join('')+'</details>':'')+'</details>')
  ctx.push('<small>'+(used?'本機模型與規則':'本機規則')+'　已比對來源清單，沒有替你送件。</small>')
  render();document.querySelectorAll('.user')[document.querySelectorAll('.user').length-1].scrollIntoView()
 }

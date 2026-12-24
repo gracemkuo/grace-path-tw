@@ -1,7 +1,9 @@
 // Each articulated part shares the original illustration's 1536 × 1024 coordinates.
 function companions(){
   const parts=[
-    ['tail','M775 444H959V722L783 703Q805 605 775 535Z',782,590],
+    // The rotating layer extends under the stationary coat at both ends of the swing.
+    ['tail','M747 480L810 444H959V722L788 706Q749 580 747 480Z',785,570,
+     'M785 440H960V725L798 705Q820 600 785 506Z'],
     ['wing','M1000 162Q1060 92 1074 88L1115 0H1220V214H1090L1015 195Z',1012,173],
     ['leftBloom','M82 757H215L175 890H128Z',161,878],
     ['rightBloom','M845 772H956L926 896H847L818 840Z',890,886],
@@ -10,9 +12,14 @@ function companions(){
   const art='<image href="companions.png" width="1536" height="1024"/>'
   const layers=parts.map(([id,d,x,y])=>'<clipPath id="'+id+'"><path d="'+d+'"/></clipPath><g class="joint '+id+'" style="transform-origin:'+x+'px '+y+'px"><g clip-path="url(#'+id+')">'+art+'</g></g>').join('')
   return '<div class="friends"><svg viewBox="0 0 1536 1024" role="img" aria-label="小路和小羊、白鴿在花草間陪著你">'+
-   '<clipPath id="still"><path clip-rule="evenodd" d="M0 0H1536V1024H0Z '+parts.map(p=>p[1]).join(' ')+'"/></clipPath>'+
+   '<clipPath id="still"><path clip-rule="evenodd" d="M0 0H1536V1024H0Z '+parts.map(p=>p[4]||p[1]).join(' ')+'"/></clipPath>'+
    layers+'<g clip-path="url(#still)">'+art+'</g>'+
    '<g class="blink" fill="#df8b36"><ellipse cx="300" cy="280" rx="24" ry="21"/><ellipse cx="388" cy="294" rx="15" ry="18"/><path d="M278 278q21 22 42 4M375 292q10 18 24 5" stroke="#472515" stroke-width="6" stroke-linecap="round" fill="none"/></g></svg></div>'
+}
+function chatPortrait(role){
+  const dog=role==='reply'
+  const crop=dog?'65 92 472 472':'959 275 416 416'
+  return '<span class="speaker"><svg aria-hidden="true" class="portrait" viewBox="'+crop+'"><image href="companions.png" width="1536" height="1024"/></svg>'+(dog?'小路':'你')+'</span>'
 }
 function trail(){
   return '<svg class="trail" aria-hidden="true" viewBox="0 0 1100 76"><path d="M4 43Q150 -5 340 43T730 39T1090 35" fill="none" stroke="#cb8f59" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 14"/></svg>'
