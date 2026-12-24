@@ -128,6 +128,18 @@ test('every county can be chosen and lists its own items first',()=>{
   run("scope='僅全臺';filterList()");
   assert.doesNotMatch(element('matches').innerHTML,/（高雄市）/);
 });
+test('every home button leads to matching help, hotline or a person',async()=>{
+  const {run,element}=load();
+  const html=run('home()'),n=run('starters.length');
+  assert.equal((html.match(/ask\(starters\[/g)||[]).length,n);
+  assert.doesNotMatch(html,/undefined/);
+  assert.equal(new Set(run('starters.map(x=>x[0])')).size,n);
+  for(let i=0;i<n;i++){
+    run('restart()');await run('ask(starters['+i+'][1])');
+    if(run('location.hash').endsWith('human')){run("location.hash='#home'");continue}
+    assert.match(element('screen').innerHTML,/resource-card|先處理今天的食物和住處|拍照或讀取通知/,run('starters['+i+'][0]'));
+  }
+});
 test('hospital care, funeral, food and aid items follow the county',()=>{
   const {run}=load();
   const ids=(county,text)=>[...run('area='+JSON.stringify(county)+';(t=>toolset.nearby(toolset.search(t),t).map(r=>r.id))(toolset.classify('+JSON.stringify(text)+'))')];

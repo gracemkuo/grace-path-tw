@@ -4,6 +4,15 @@ function restart(){
   ctx=[];topics=[];facts={};area='未確認';scope='全部地區';turn=0;version++
   conversation={};suggestion={};pendingRequest=false;render()
 }
+// 首頁按鈕：顯示的字、送進對話的句子、圖示編號（web/story.js 的 icon）。前 12 個直接顯示，其餘收在「更多情況」。
+const starters=[
+  ['房租快繳不出來','我快繳不出房租了',0],['生活費不夠','生活費不夠用',1],['今天沒東西吃','今天沒有東西吃',8],['最近失業了','我被裁員了',5],
+  ['負擔不起醫藥費','醫療費付不出來',2],['住院要請看護','家人住院，需要請看護',9],['照顧家中長輩','家裡長輩需要照顧',3],['需要輪椅或輔具','需要輪椅或其他輔具',10],
+  ['一個人帶孩子','我一個人帶兩個孩子',4],['家人過世了','家人過世，喪葬費付不出來',11],['看不懂政府來信','我收到補件通知',6],['想找真人談談','我想找真人談談',7],
+  ['懷孕或剛生孩子','我懷孕了，需要協助',3],['孩子的學費','孩子的學費想問補助',6],['水電費繳不出來','繳不出電費和水費',1],['健保費繳不出來','健保費繳不出來',2],
+  ['家裡有身心障礙者','家裡有人是身心障礙者',10],['家裡有人失智','家裡有人失智',3],['看病需要接送','長輩看病需要接送',2],['上班受傷了','上班受傷了',2],
+  ['有債務或法律問題','我有債務問題，需要法律協助',6],['心情低落、睡不著','最近心情很低落，失眠睡不著',7],['沒有地方住','我沒有地方住',0],['剛出獄','我剛出獄，想重新開始',5],
+  ['我是新住民','我是新住民，需要協助',4],['我是農民或漁民','我是農民，想問補助',1]]
 function home(){
   const composer = '<form id="say" onsubmit="ask(document.getElementById(\'msg\').value);return false">'+
     '<textarea id="msg" aria-label="描述近況" placeholder="'+(ctx.length?'想再說些什麼？':'想到什麼就說什麼，例如：房租快繳不出來，不知道能找誰…')+'" maxlength="500" rows="2" required oninput="this.style.height=\'auto\';this.style.height=Math.min(this.scrollHeight,160)+\'px\'"></textarea>'+
@@ -11,8 +20,8 @@ function home(){
   const intro='<div class="intro"><div><div class="eyebrow">我是小路，陪你找福利</div><h1>最近，還好嗎？</h1><p>說說你遇到的困難，不用先知道補助叫什麼。</p>'+composer+'</div>'+companions()+trail()+'</div>'
   const messages=ctx.join('').replace(/<div class="(user|reply)">/g,(tag,role)=>tag+chatPortrait(role))
   const dialogue='<div class="conversation"><div class="chathead"><h2>和小路聊聊</h2>'+B('重新聊','restart()')+'</div><div class="messages" role="log" aria-label="對話紀錄">'+messages+'</div>'+composer+'</div>'
-  const hints=['房租快繳不出來','生活費不夠','負擔不起醫藥費','一個人帶孩子','照顧家中長輩','最近失業了','看不懂政府來信','想找真人談談']
-  const shortcuts='<div class="grid">'+hints.map((x,i)=>B(x,'ask(cases['+i+'])').replace('>'+x,'>'+icon(i)+x)).join('')+'</div>'
+  const buttons=(from,to)=>'<div class="grid">'+starters.slice(from,to).map((x,i)=>B(x[0],'ask(starters['+(from+i)+'][1])').replace('>'+x[0],'>'+icon(x[2])+x[0])).join('')+'</div>'
+  const shortcuts=buttons(0,12)+'<details class="more"><summary>更多情況（'+(starters.length-12)+'）</summary>'+buttons(12)+'</details>'
   return (ctx.length?dialogue+'<details><summary>換個情境聊聊</summary>'+shortcuts+'</details>':intro+'<h2>或是，從一件事開始</h2>'+shortcuts)+
    '<p class="safe"><small>有立即危險請撥 <a href="tel:110">110</a>，緊急救護 <a href="tel:119">119</a>。</small></p>'
 }

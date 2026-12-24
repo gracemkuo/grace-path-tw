@@ -31,7 +31,7 @@ TAGS = {
     "calm": "憂鬱 失眠 心情", "indigpension": "原住民", "vet": "榮民",
     "food": "奶粉 尿布 食物銀行 物資", "urgent": "電費 水費 瓦斯 停電 斷電 停水 斷水", "loan": "學貸 就學貸款",
     "aid": "助聽器 輔具 輪椅", "dementia": "失智 走丟 走失",
-    "aftercare": "更生 出獄 出監 坐牢 服刑", "homeless": "街友 遊民 無家 流浪",
+    "foreign": "新住民", "aftercare": "更生 出獄 出監 坐牢 服刑", "homeless": "街友 遊民 無家 流浪",
     "powernat": "呼吸器 氧氣 抽痰 維生器材", "fukang": "復康 就醫接送 看病接送 需要接送 交通接送 接送看病 接送就醫",
 }
 CHOICES = {

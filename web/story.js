@@ -25,7 +25,7 @@ function trail(){
   return '<svg class="trail" aria-hidden="true" viewBox="0 0 1100 76"><path d="M4 43Q150 -5 340 43T730 39T1090 35" fill="none" stroke="#cb8f59" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 14"/></svg>'
 }
 function icon(i){
-  const shapes=['M3 14L16 3l13 11M7 12v16h18V12M13 28V18h6v10','M4 10V8l20-4v6M4 10h24v17H4zM28 15h-9v7h9M22 18h1','M12 3h8v9h9v8h-9v9h-8v-9H3v-8h9z','M16 28S2 19 3 10Q6 0 16 8Q26 0 29 10Q30 19 16 28Z','M6 28V9a6 6 0 0 1 12 0M21 28V17m-5 5 5-5 6 5','M4 10h24v17H4zM11 10V5h10v5M4 17h24M15 17v3h2v-3','M3 7h26v19H3zM3 7l13 11L29 7','M4 5h24v17H15l-8 6v-6H4zM10 13h1m5 0h1m5 0h1']
+  const shapes=['M3 14L16 3l13 11M7 12v16h18V12M13 28V18h6v10','M4 10V8l20-4v6M4 10h24v17H4zM28 15h-9v7h9M22 18h1','M12 3h8v9h9v8h-9v9h-8v-9H3v-8h9z','M16 28S2 19 3 10Q6 0 16 8Q26 0 29 10Q30 19 16 28Z','M6 28V9a6 6 0 0 1 12 0M21 28V17m-5 5 5-5 6 5','M4 10h24v17H4zM11 10V5h10v5M4 17h24M15 17v3h2v-3','M3 7h26v19H3zM3 7l13 11L29 7','M4 5h24v17H15l-8 6v-6H4zM10 13h1m5 0h1m5 0h1','M3 15h26a13 12 0 0 1-26 0ZM11 10q-3-3 0-6M17 10q-3-3 0-6','M3 7v20M3 22h26v5M29 22v-5q0-4-5-4H13v9M8 17a2 2 0 1 0 0-4a2 2 0 1 0 0 4','M11 4v13h10l4 9h3M11 10h8M9 14a8 8 0 1 0 11 10','M16 29V16M16 16q-9-2-8-11q4 0 8 5q4-5 8-5q1 9-8 11M16 25q-6 0-7-5M16 25q6 0 7-5']
   return '<svg class="topic" viewBox="0 0 32 32" aria-hidden="true"><path d="'+shapes[i]+'"/></svg>'
 }
 function thinking(){
