@@ -51,5 +51,4 @@ button:disabled{opacity:.65;cursor:not-allowed}
 .sendrow button{margin-left:auto}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.grid button:hover{transform:none}}
-body.quiet *,body.quiet *:after{animation:none!important;transition:none!important}
 @media print{.store,.bloom{display:none}}
