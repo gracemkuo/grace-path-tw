@@ -2,11 +2,30 @@
 import json
 from pathlib import Path
 from datetime import datetime, timedelta
-from unittest import TestCase, mock
+from unittest import TestCase, addModuleCleanup, mock
 
 from services.agent import loop as agent
 
 NOW = datetime(2026,12,24,12,tzinfo=agent.TW)
+
+READ = agent.read
+
+
+def fixed(name):
+    """Pin review dates so the weekly source check cannot break these tests."""
+    data = READ(name)
+    if name == "resources.js":
+        for row in data:
+            row["checked"] = "2026-12-24"
+    elif name == "status.js":
+        data["sources"] = {}
+    return data
+
+
+def setUpModule():
+    patcher = mock.patch.object(agent, "read", fixed)
+    patcher.start()
+    addModuleCleanup(patcher.stop)
 
 
 def ask(text, state=None, model=None):

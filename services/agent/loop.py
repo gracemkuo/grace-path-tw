@@ -24,11 +24,13 @@ TAGS = {
     "work": "失業 資遣 裁員 離職證明 丟了工作 找不到工作",
     "low": "低收 生活費 經濟困難 沒錢 零工 無固定雇主 收入不夠",
     "mid": "中低收", "rent": "租金 房租 租屋 房東", "child": "孩子 小孩 兒子 女兒",
-    "baby": "嬰兒 寶寶 育兒津貼", "health": "醫療 住院 看病", "care": "長照 長輩 失能",
+    "baby": "嬰兒 寶寶 育兒津貼", "health": "醫療 住院 看病", "care": "長照 長輩 失能 中風 臥床",
     "school": "學費", "legal": "債務 討債 法扶", "disabled": "身障 身心障礙",
     "elder": "老人 年長 敬老", "farmer": "老農 農民 漁民", "birth": "懷孕 孕婦 生產 產檢 生孩子",
     "funeralnat": "喪葬 過世 往生", "injury": "職災 工傷 上班受傷", "nhihelp": "健保費",
     "calm": "憂鬱 失眠 心情", "indigpension": "原住民", "vet": "榮民",
+    "food": "奶粉 尿布 食物銀行 物資", "urgent": "電費 水費 瓦斯 停電 斷電 停水 斷水", "loan": "學貸 就學貸款",
+    "aid": "助聽器 輔具 輪椅", "dementia": "失智 走丟 走失",
 }
 CHOICES = {
     "work": "失業", "low": "低收入家庭", "mid": "中低收入戶", "rent": "房租",
@@ -37,6 +39,7 @@ CHOICES = {
     "labor": "薪資糾紛", "legal": "法律債務", "family": "家庭變故", "help": "不明或急難",
     "birth": "懷孕生產", "farmer": "農漁民", "funeralnat": "家人過世", "injury": "職業災害",
     "nhihelp": "健保費", "calm": "情緒困擾", "indigpension": "原住民", "vet": "榮民",
+    "food": "食物與日用品", "urgent": "水電費或急難", "loan": "就學貸款", "aid": "輔具", "dementia": "失智",
 }
 RELATED = {
     "work": ["job", "early", "train"], "child": ["ccf", "childnat"], "care": ["carer", "ltcpay"],

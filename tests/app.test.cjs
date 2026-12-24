@@ -23,7 +23,7 @@ function load() {
   for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
-  run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={}");
+  run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={};resources.forEach(r=>r.checked='2026-12-24')");
   return {run, element};
 }
 
@@ -70,6 +70,40 @@ test('crisis wording matches the shared cases and shows the right hotline',async
     await run('ask('+JSON.stringify(text)+')');
     assert.match(element('screen').innerHTML,tel[kind],text);
   }
+});
+test('common troubles find something to ask about',async()=>{
+  for(const [text,id] of Object.entries({'爸爸中風了不知道怎麼辦':'care','助聽器補助':'aid','學貸還不出來':'loan','我失智的媽媽走丟過':'dementia','沒有錢買尿布奶粉':'food','瓦斯被停了':'urgent','電費繳不出來':'urgent','小孩發展遲緩':'earlytpe','老闆沒給薪水':'labor','想戒菸':'quit','得了癌症':null})){
+    const {run,element}=load();
+    await run('ask('+JSON.stringify(text)+')');
+    if(id)assert.ok(run('topics').includes(id),text+' '+run('topics'));
+    if(id)assert.match(element('screen').innerHTML,/可能相關的服務/,text);
+  }
+});
+test('night answers do not rely on 1957 alone',async()=>{
+  for(const [time,closed] of [['23:30',true],['07:59',true],['08:00',false],['21:59',false],['22:00',true]]){
+    const {run,element}=load();
+    run("Date.now=()=>Date.parse('2026-12-24T"+time+":00+08:00')");
+    await run("ask('今天沒飯吃')");
+    const html=element('screen').innerHTML;
+    assert.equal(/現在還沒開/.test(html),closed,time);
+    assert.match(html,/8 時到 22 時/);assert.match(html,/tel:110/);assert.match(html,/tel:119/);
+  }
+});
+test('documents and progress follow the county, unless an item was chosen',async()=>{
+  const {run}=load();
+  const at=p=>run(p+'();current');
+  assert.equal(at('docs'),'lownat');
+  await run("ask('我住高雄，房租繳不出來')");
+  assert.equal(at('docs'),'lownat');assert.equal(at('track'),'lownat');
+  assert.doesNotMatch(run('docs()'),/臺北市低收入戶/);
+  await run("ask('我住臺北市')");
+  assert.equal(at('docs'),'low');
+  await run("ask('其他縣市')");
+  assert.equal(at('docs'),'lownat');
+  run("selectPlan('work')");
+  assert.equal(at('docs'),'work');
+  run("plans={};selectPlan('low')");
+  assert.equal(at('docs'),'low');
 });
 test('jurisdiction and expiry constrain recommendations',()=>{
   const {run}=load();
@@ -132,7 +166,7 @@ test('documents page covers the same counties and groups as the resource list',(
 });
 test('checklists keep separate state and address missing documents',()=>{
   const {run}=load();
-  run('flags[0]=flags[1]=flags[2]=flags[3]=true;mark(0,2)');
+  run("current='low'");run('flags[0]=flags[1]=flags[2]=flags[3]=true;mark(0,2)');
   assert.match(run('docs()'),/無法安全聯繫|親屬資料/);
   assert.match(run('docs()'),/在學證明/);
   assert.match(run('docs()'),/收入證明/);
