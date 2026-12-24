@@ -254,3 +254,23 @@ cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
  #paper h2{break-after:avoid}
  #paper p{break-inside:avoid}
 }
+
+#device,.notice-step{margin:16px 0;padding:20px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+#device strong{color:var(--rust-dark);font-size:1.125em}
+#device p{margin:6px 0}
+#device small,.notice-choices small{display:block;color:var(--muted);font-weight:400}
+#device button,.notice-step button{font-size:1.125rem;text-align:center}
+#device div{margin:10px 0}
+.notice-choices{display:grid;gap:12px}
+.notice-choices button{position:relative;margin:0;padding:16px 44px 16px 18px;color:var(--rust-dark)}
+.notice-choices button:after{content:"";position:absolute;top:calc(50% - 6px);right:22px;width:10px;height:10px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.notice-choices small{margin-top:2px}
+.demo-link{color:var(--rust);padding:8px 0;background:none;border:0;text-decoration:underline;text-underline-offset:4px}
+.notice-step h2:first-child{margin-top:0}
+#analysis,#paper-help{scroll-margin-top:16px}
+#paper-help:not(:empty){margin-top:16px}
+@media(max-width:520px){
+ #device,.notice-step{padding:14px}
+ #device div button,.notice-step>button{width:100%;margin-right:0}
+ .notice-step h2{font-size:1.35rem}
+}

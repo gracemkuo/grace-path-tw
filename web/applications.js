@@ -56,7 +56,7 @@ function addPlans(ids){
   const drafts=[...document.querySelectorAll('.case-todo')].map(el=>[el.id,el.value])
   render()
   for(const [id,value] of drafts)if($(id))$(id).value=value
-  $('case-'+current)?.scrollIntoView({block:'start'})
+  ;((!remember&&!onlyNow&&$('device'))||$('case-'+current))?.scrollIntoView({block:'start'})
  }
  else go('track')
 }
@@ -182,7 +182,7 @@ function caseCard(id){
  '<div class="case-body"><label>申請階段　<select id="stage-'+id+'" aria-label="申請階段" onchange="changeCase('+arg+',d=>d.stage=this.selectedIndex)">'+options(stages,stages[d.stage])+'</select></label>'+
  '<p>'+nextSteps[d.stage]+'</p>'+(items.length?stageGuide(id,d.stage):'')+(d.stage===5?card(pick('legal')):'')+
  '<div id="tasks-'+id+'">'+d.extra.map((x,i)=>'<p>'+E(x)+' '+B('完成','changeCase('+arg+',d=>d.extra.splice('+i+',1))')+'</p>').join('')+
- '<div class="todo-line"><input class="case-todo" maxlength="500" id="todo-'+id+'" aria-label="新增待辦" placeholder="例如，打給承辦人">'+B('加入待辦','addTodo('+arg+')')+'</div>'+
+ '<div class="todo-line"><input class="case-todo" maxlength="500" id="todo-'+id+'" aria-label="新增待辦" placeholder="打給承辦人（勿填個資）">'+B('加入待辦','addTodo('+arg+')')+'</div>'+
  '<label>下次確認日<input type="date" id="date-'+id+'" value="'+E(d.reminder)+'" onchange="changeCase('+arg+',d=>d.reminder=this.value)"></label>'+
  (d.reminder?B('下載日曆事件','current='+arg+';calendar()')+'<small>請匯入行事曆並自行設定提醒。</small>':'')+'</div>'+
  docs(id)+B('移除這筆申請','removeCase('+arg+')','remove-case')+'</div></details>'
@@ -236,7 +236,7 @@ function printCases(){
 window.addEventListener('beforeprint',printCases)
 window.addEventListener('afterprint',()=>$('paper')?.remove())
 const deviceKey='grace-path-plans-v1'
-let remember=false,storageWarning=''
+let onlyNow=false,remember=false,storageWarning=''
 function restoreDevice(){
  try{
   const raw=localStorage.getItem(deviceKey)
@@ -266,15 +266,25 @@ window.addEventListener('storage',e=>{
 })
 function changeStorage(){
  if(remember){
-  if(!confirm('停止記住進度並清除這台裝置的申請紀錄？目前畫面仍保留。'))return
-  try{localStorage.removeItem(deviceKey);remember=false;storageWarning=''}catch{storageWarning='無法清除，請檢查瀏覽器設定。'}
+  if(!confirm('要刪除這台裝置存下的清單嗎？這一頁仍可繼續使用，關閉後就不會保留。'))return
+  try{localStorage.removeItem(deviceKey);remember=false;onlyNow=true;storageWarning=''}catch{storageWarning='無法清除，請檢查瀏覽器設定。'}
  }else{
-  remember=true;saveDevice()
+  onlyNow=false;remember=true;saveDevice()
  }
- refreshCases('device')
+ if(page==='track')showDevice()
+}
+function showDevice(){
+ const el=$('device')
+ if(el)el.outerHTML=devicePanel()
 }
 function devicePanel(){
- return '<details id="device" '+(storageWarning?'open':'')+'><summary>'+(remember?'已自動儲存 · 管理進度':'記住進度？目前重新整理就會消失')+'</summary>'+
- '<p><small>開啟後會在這個瀏覽器保存申請項目、條件、文件狀態、待辦及日期。不保存對話或公文原文。請勿在待辦填入個資，共用裝置請勿開啟。</small></p>'+
- B(remember?'停止並清除已存進度':'同意在此裝置記住進度','changeStorage()')+'<p role="status">'+E(storageWarning)+'</p></details>'
+ if(!Object.keys(plans).length&&!remember&&!storageWarning)return ''
+ let body
+ if(remember)body='<strong>已儲存，之後會自動更新</strong><p>下次用同一台手機或電腦、同一個瀏覽器，打開「我的申請」就能接著辦。</p>'+B('刪除這裡存的清單','changeStorage()')
+ else if(onlyNow&&!storageWarning)body='<strong>這次不儲存</strong><p>關閉或重新整理後，這份清單就會消失。</p>'+B('我想改成儲存','onlyNow=false;showDevice()')
+ else body='<strong>下次還要接著辦嗎？</strong><p>存好後，用同一台裝置和瀏覽器打開「我的申請」，就能繼續。</p>'+
+ '<small>會自動存下申請、勾選項目、待辦和日期。共用手機或電腦請選「不用」。</small>'+
+ '<div>'+B('要，存到這台裝置','changeStorage()','primary')+B('不用，只看這次','onlyNow=true;showDevice()')+'</div>'+
+ '<small>不儲存，關閉或重新整理後清單就會消失。</small>'
+ return '<div id="device" aria-live="polite">'+(storageWarning?'<p role="alert">'+E(storageWarning)+'</p>':'')+body+'</div>'
 }

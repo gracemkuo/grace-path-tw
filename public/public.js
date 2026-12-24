@@ -21,10 +21,6 @@ handoff=function(){
 }
 savePanel=devicePanel
 restoreDevice()
-const noticeBase=notice
-notice=()=>noticeBase().replace('拍照看懂政府公文','看懂政府公文').replace('>使用虛構通知<','>先看範例<')
-  .replace(/只用虛構通知。圖片先.*?否定詞。/,'把通知上的文字貼到下面，不要貼姓名、身分證字號或地址。文字只在你的瀏覽器裡處理，不會傳出去。')
-  .replace(/<div class="note">要辨識照片.*?<\/div>/,'')
 if(location.hash==='#desk')location.hash='#human'
 $('mode').hidden=true
 render()

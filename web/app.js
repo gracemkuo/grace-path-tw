@@ -28,7 +28,7 @@ function render(){
  $('menu').innerHTML=Object.entries(pages).map(([id,title])=>'<a class="'+(id===page?'on':'')+'" href="#'+id+'">'+title+'</a>').join('')
  $('screen').className=page+(same?'':' page-in')
  $('screen').innerHTML=({home,find,letter:notice,human:()=>handoff(false),desk:()=>handoff(true),track,audit:monitor})[page]()
- if(page==='find')filterList();if(page==='letter'&&letter)parseNotice()
+ if(page==='find')filterList();if(page==='letter'&&noticeMode==='text'&&noticeRead&&letter)parseNotice()
  if(!same){window.scrollTo(0,0);return}
  window.scrollTo(0,y)
  if(fid){const el=$(fid);if(el&&el.focus){el.focus({preventScroll:true});if(sel&&el.setSelectionRange)try{el.setSelectionRange(sel[0],sel[1])}catch{}}}
@@ -88,7 +88,7 @@ async function ask(s){
  if(selfharm)out='<div class="note danger">謝謝你願意說出來。你的安全比任何申請都重要。現在就可以撥 <a href="tel:1925">1925</a> 安心專線，24 小時免付費，有人會聽你說，也可以撥生命線 <a href="tel:1995">1995</a>。如果已經受傷，或怕自己會馬上做出傷害自己的事，請撥 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>，並請身邊的人陪著你。</div>'
  if(danger)out+='<div class="note danger">請先到安全處。有立即危險請撥 <a href="tel:110">110</a> 或 <a href="tel:119">119</a>，保護求助可撥 <a href="tel:113">113</a>。不必等線上回覆。</div>'
  if(urgent)out+=urgentNote()+B('查社福中心',"searchFor('社工')")
- if(doc)out+=A('拍照或讀取通知','letter','primary')
+ if(doc)out+=A('看不懂通知？從這裡開始','letter','primary')
  if(/失聯|拿不到|無法取得/.test(s))out+='<p>若聯絡親人有風險，請先保護自己。可以請承辦人說明能否查調，或如何陳述難以取得證明的原因。</p>'
  if(!risk&&!urgent){
  turn=area==='未確認'&&!facts.place?'place':area==='其他縣市'&&!facts.county?'county':topics.includes('work')&&!facts.job?'job':topics.includes('child')&&!facts.age?'age':'next'
@@ -133,23 +133,103 @@ const inScope=r=>scope==='全部地區'||r.scope==='全臺'||r.scope===scope
 const localFirst=rows=>{const last=r=>(r.scope==='全臺')===counties.includes(scope);return rows.sort((a,b)=>last(a)-last(b))}
 const preparable=()=>localFirst(resources.filter(r=>canPrepare(r)&&!expired(r)&&inScope(r)&&(group==='全部對象'||r.group.split(' ').includes(group))))
 function narrow(){const ids=preparable().map(r=>r.id);if(ids.length&&!ids.includes(current))current=ids.includes(usual())?usual():ids[0];render()}
-function picker(adding=false){
- const rows=preparable();if(!adding&&!rows.some(r=>r.id===current))rows.unshift(pick(current))
- return '<div class="picker"><label>縣市<select id="pick-scope" aria-label="縣市" onchange="scope=this.value;updatePicker()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select id="pick-group" aria-label="對象" onchange="group=this.value;updatePicker()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select id="pick-item" aria-label="選擇申請項目" onchange="chooseItem(this.value)">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+(adding?(rows.length?B('加入我的申請',"selectPlan($('pick-item').value)",'primary'):'<p>這個篩選條件沒有可加入的項目，請換個地區或對象。</p>'):'')+'</div>'}
+function picker(showAdd=false){
+ const rows=preparable()
+ return '<div class="picker"><label>縣市<select id="pick-scope" aria-label="縣市" onchange="scope=this.value;updatePicker()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象<select id="pick-group" aria-label="對象" onchange="group=this.value;updatePicker()">'+options(groups.filter(g=>g!=='社福中心'),group)+'</select></label><label>項目（'+rows.length+'）<select id="pick-item" aria-label="選擇申請項目">'+[...new Set(rows.map(r=>r.scope))].map(s=>'<optgroup label="'+s+'">'+rows.filter(r=>r.scope===s).map(r=>'<option value="'+r.id+'" '+(r.id===current?'selected':'')+'>'+r.name+'</option>').join('')+'</optgroup>').join('')+'</select></label>'+(!rows.length?'<p>請換個地區或對象。</p>':showAdd?B('加入我的申請',"selectPlan($('pick-item').value)",'primary') :'')+'</div>'}
 function updatePicker(){
- if(page!=='track')return narrow()
+ if(page!=='track'){
+  $('analysis').querySelector('.picker').outerHTML=picker()
+  return
+ }
  $('new-plan').querySelector('.picker').outerHTML=picker(true)
 }
+let noticeMode='',noticeRead=false,paperTopic=''
+const topicsOnPaper={
+ missing:['補件、補正、補送','可能要再交資料。先找「請於」後面的日期和「檢附」後面的文件。','我收到補件通知，想確認要補哪些文件、各要幾份？最晚哪一天交？可以怎麼送？'],
+ denied:['不予核准、駁回、未通過','先留好通知和信封，記下收到的日期，儘快聯絡承辦人。','我收到未通過的通知，看不懂原因。可以說明是哪一項不符合嗎？如果想再請人確認，要怎麼辦、最晚哪天提出？'],
+ other:['都找不到，或看不懂','先找信上方的發文單位，或最後一頁的承辦人和電話。','我收到一封通知，但看不懂。請問這封信要我做什麼？有沒有期限？可以一步一步告訴我嗎？']
+}
+function noticeChoice(mode,title,hint){
+ return B(title,'startNotice('+JSON.stringify(mode)+')').replace('</button>','<small>'+E(hint)+'</small></button>')
+}
+function notice(){
+ const menu='<h1>收到通知，看不懂怎麼辦？</h1><p>選一個方便的方式開始。</p>'
+ if(!noticeMode)return menu+'<div class="notice-choices">'+
+  noticeChoice('paper','我手上有紙本或照片','對照信上的幾個字，不用打字')+
+  noticeChoice('text','我可以貼上或輸入文字','只要一兩句，幫你找日期和文件')+
+  noticeChoice('call','我想直接打電話問','準備一段可以照著念的話')+
+  '</div>'+B('先看一次示範',"startNotice('example')",'demo-link')
+ const back=B('‹ 換個方式',"startNotice('')",'demo-link')
+ let body=''
+ if(noticeMode==='paper'){
+  const row=topicsOnPaper[paperTopic]
+  body='<h2>信上有看到哪些字？</h2><p>看「主旨」或「說明」，點一下最像的選項。</p>'+
+   Object.entries(topicsOnPaper).map(([key,[label]])=>B(label,"paperTopic='"+key+"';render();revealNotice('paper-help')",paperTopic===key?'primary':'')).join('')+
+   '<div id="paper-help" tabindex="-1">'+(row?'<p>'+row[1]+'</p>'+callGuide('您好，'+row[2]):'')+'</div>'
+ }else if(noticeMode==='call'){
+  body='<h2>拿著通知，照下面這段念</h2><p>先找信上的承辦人電話。找不到電話，可以打 1957 問該找哪個單位。</p>'+callGuide('您好，'+topicsOnPaper.other[2])
+ }else if(noticeMode==='example'){
+  body='<h2>示範：收到補件通知</h2><p>假設信上寫著</p><blockquote>'+E(sample)+'</blockquote>'+
+  '<p><b>要做什麼？</b>　確認要不要補交薪資證明和學生證影本。</p><p><b>哪天以前？</b>　信上寫民國 116 年 3 月 15 日前。實際期限請問承辦人。</p>'+
+  B('換我試試看',"startNotice('text')",'primary')+B('我只有紙本',"startNotice('paper')")
+ }else{
+  body='<h2>找出信上要你做的事</h2><p>找「請於」或「補件」附近的一兩句，打字或貼在下面。請略過姓名、證號、地址和案號。</p>'+
+   (online?'<label>本機試用，限虛構通知。可選圖片辨識<input type="file" accept="image/*" onchange="readPhoto(this.files[0])"></label><img id="pic" alt="通知預覽" hidden><p id="ocrmsg" role="status"></p>':'<small>文字只在這個瀏覽器裡處理。手機上可先長按文字選「複製」，再長按下方空格選「貼上」。</small>')+
+   '<textarea id="raw" rows="3" maxlength="6000" aria-label="通知上的文字" placeholder="例如，請於 3 月 15 日前補交收入證明。" oninput="editNotice(this.value)">'+E(letter)+'</textarea>'+
+   B('幫我找重點','readNoticeText()','primary')+B('清空文字','editNotice("");$("raw").value="";$("raw").focus()')+
+   '<div id="analysis" tabindex="-1" aria-live="polite"></div>'
+ }
+ return back+'<div class="notice-step" tabindex="-1" id="notice-step">'+body+'</div>'
+}
+function startNotice(mode){
+ noticeMode=mode;paperTopic='';render()
+ revealNotice(mode?'notice-step':'screen')
+}
+function revealNotice(id){
+ const el=$(id)
+ el.focus({preventScroll:true})
+ el.scrollIntoView({block:'nearest'})
+}
+function editNotice(value){
+ letter=value;noticeRead=false;$('analysis').innerHTML=''
+ if(!value&&$('pic')){$('pic').hidden=true;$('ocrmsg').textContent=''}
+}
+function readNoticeText(){
+ if(!letter.trim()){
+  $('analysis').innerHTML='<p>先在上面輸入一句話，或選「我只有紙本」。</p>'+B('我只有紙本',"startNotice('paper')")
+  $('raw').focus();return
+ }
+ noticeRead=true;parseNotice()
+ $('analysis').focus({preventScroll:true});$('analysis').scrollIntoView({block:'start'})
+}
+function showNoticeResult({bad,ok,names,dates,contact}){
+ const question=bad?topicsOnPaper.denied[2]:ok?'我收到補件通知。'+(names.length?'信上提到「'+names.join('、')+'」，請問哪些要交？':'請問要補哪些文件？')+'最晚哪一天交？可以怎麼送？':topicsOnPaper.other[2]
+ $('analysis').innerHTML='<h2>接下來怎麼做？</h2><p>'+(bad?'這可能是未通過或要求返還的通知。請保留原件、記下收到的日期，儘快向承辦人或法扶確認原因和救濟期限。':ok?'可能要補交資料。先向承辦人確認要交哪些、各幾份。':'只看這段還無法安全判讀，先打電話問清楚，不要急著交文件。')+'</p>'+
+ '<p><b>信裡提到的文件</b>　'+(names.length?names.join('、')+'（不一定都要交）':'沒找到，請向承辦人確認')+'</p>'+
+ '<p><b>信裡的日期</b>　'+(dates.length?E(dates.join('、'))+'，不一定是截止日。':'沒找到，請直接問最晚哪一天。')+'</p>'+
+ '<p><b>可以找誰</b>　'+E(contact.join('、')||'找信上的承辦人或發文單位')+'</p>'+callGuide('您好，'+question)+
+ '<details class="bundle"><summary>把這件事加到「我的申請」</summary><p>選擇這封信是問哪一項申請，再確認要做的事。請不要填個資。</p>'+picker()+
+ '<label>要做的事<textarea maxlength="500" id="newtask">'+E(preview)+'</textarea></label>'+B('確認加入待辦','addNoticeTask()','primary')+'</details>'+(bad?card(pick('legal')):'')
+}
+function addNoticeTask(){
+ const text=$('newtask').value.trim()
+ if(!text)return $('newtask').focus()
+ const id=$('pick-item').value
+ if(!pick(id))return alert('請先選擇申請項目。')
+ if(plans[id]?.extra.length>=50)return alert('請先完成部分待辦。')
+ current=id
+ plan().extra.push(text);saveDevice();go('track')
+}
 const sample='請於民國116年3月15日前補送薪資證明及學生證影本，供審查。承辦人：範例窗口。'
-function notice(){return '<h1>拍照看懂政府公文</h1><h3>小路陪你讀通知</h3><p>只用虛構通知。圖片先在瀏覽器縮小，再交給這台電腦的 Windows 繁中辨識。請核對容易看錯的日期、數字及否定詞。</p>'+(online?'<label>拍照或選圖片<input type="file" accept="image/*" onchange="readPhoto(this.files[0])"></label><img id="pic" alt="通知預覽" hidden><p id="ocrmsg" role="status"></p>':'<div class="note">要辨識照片，請用資料夾中的「啟動恩典有路.cmd」開啟。也可直接貼上文字。</div>')+B('使用虛構通知',"letter=sample;render()")+B('清除本頁',"letter='';render()")+'<h2>原文與校對</h2><textarea id="raw" rows="5" maxlength="6000" aria-label="公文原文" oninput="letter=this.value;$(\'analysis\').innerHTML=\'\'">'+E(letter)+'</textarea>'+B('幫我讀通知','parseNotice()','primary')+'<div id="analysis" aria-live="polite"></div>'}
-async function readPhoto(f){if(!f)return;const msg=$('ocrmsg'),raw=$('raw');msg.textContent='正在辨識…';raw.value=letter='';$('analysis').innerHTML='';try{
+async function readPhoto(f){if(!f)return;const msg=$('ocrmsg'),raw=$('raw');msg.textContent='正在辨識…';noticeRead=false;raw.value=letter='';$('analysis').innerHTML='';try{
  let bmp=await createImageBitmap(f),c=document.createElement('canvas'),ratio=Math.min(1,2200/Math.max(bmp.width,bmp.height));c.width=bmp.width*ratio;c.height=bmp.height*ratio;c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);bmp.close()
  let b=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',.94));if(!msg.isConnected)return;$('pic').src=c.toDataURL('image/jpeg',.7);$('pic').hidden=false
- let t=await post('ocr',b);if(!msg.isConnected)return;if(!t.trim())throw Error();letter=raw.value=t.slice(0,6000);msg.textContent='請先對照照片修改錯字，再按「幫我讀通知」。'}catch{msg.textContent='未能辨識。請重拍清晰正面照，或手動輸入後找真人核對。'}}
+ let t=await post('ocr',b);if(!msg.isConnected)return;if(!t.trim())throw Error();letter=raw.value=t.slice(0,6000);msg.textContent='請先對照照片修改錯字，再按「幫我找重點」。'}catch{msg.textContent='未能辨識。請重拍清晰正面照，或手動輸入後找真人核對。'}}
 function parseNotice(){let x=letter.replace(/\s/g,''),dates=x.match(/(?:民國)?\d{2,4}[年.\/-]\d{1,2}[月.\/-]\d{1,2}日?|\d{1,2}月\d{1,2}日|(?:送達|文到|收受)[^，。]{0,10}日/g)||[],names=['薪資證明','收入證明','戶口名簿','戶籍謄本','離職證明','身分證','租賃契約','學生證','存摺','診斷證明','在學證明','申請表'].filter(y=>x.includes(y)),bad=/駁回|不予|未核准|未通過|不符|撤銷|訴願|追繳/.test(x),ok=!bad&&/補件|補送|補正|補交|補附/.test(x)&&!/免|無須|毋須|不必|不需|不用|不須|不再|已補|勿|不得|無需/.test(x)
  let contact=x.match(/(?:承辦人|聯絡人|電話|聯絡方式).{1,28}?(?=。|，|$)/g)||[]
  preview=ok&&names.length?'向承辦人核對補件項目、期限及送件方式：'+names.join('、'):'向原承辦人確認通知內容及期限'
- $('analysis').innerHTML='<div class="note">'+(bad?'可能涉及不利決定。保留原件與送達日期，儘快問承辦人或法扶確認理由及救濟期限。':ok?'可能要求補件。請核對每項份數、送件方式與截止日。':'無法安全判讀，請找真人核對，勿自行假定要補件。')+'</div><p>文件字樣（未必都要交）　'+(names.join('、')||'未辨識')+'</p><p>日期線索　'+E(dates.join('、')||'未辨識')+'。不自動設定期限。</p><p>聯絡線索　'+E(contact.join('、')||'請看原文')+'</p>'+(bad?card(pick('legal')):'')+'<label>加入哪一件申請？</label>'+picker()+'<textarea aria-label="確認待辦" maxlength="500" id="newtask">'+preview+'</textarea>'+B('我已核對，加入待辦',"if($('newtask').value.trim()){plan().extra.push($('newtask').value.trim());saveDevice();go('track')}",'primary')+callGuide('您好，我收到一份通知，想請您幫忙確認需要補哪些文件、最晚哪一天交、可以怎麼送件？')}
+ showNoticeResult({bad,ok,names,dates,contact})
+}
 function handoff(desk){let t=ticket(),top='<h1>'+(desk?'公益顧問工作台':'找真人公益顧問')+'</h1><div class="note">本機演練，沒有外部人員在線。請用同一瀏覽器開兩個分頁扮演雙方。交接文字會留在此瀏覽器，試用後請清除。'+(desk?'':'<br><a target="_blank" href="#desk">開啟顧問工作台 ↗</a>')+'</div>'
  if(!desk)top+='<p>需要實際協助可直接撥 <a href="tel:1957">1957</a>，或聯絡原通知上的承辦人。</p>'+B('找各區社工',"searchFor('社工')")+B('查法扶',"searchFor('法扶')")
  if(!t)return top+(desk?'<p>目前沒有待接案件。</p>':'<h2>交接前先確認</h2><p>只分享下方內容。請勿提供姓名、身分證、住址、電話或帳號。</p><textarea id="summary" rows="5" maxlength="450" aria-label="交接摘要">'+E(draft||'我想了解'+(topics.map(id=>pick(id)?.name).filter(Boolean).slice(0,3).join('、')||'可以申請哪些資源')+'，請陪我確認下一步。')+'</textarea><label><input id="consent" type="checkbox">我同意把這段虛構摘要交給本機模擬顧問</label>'+B('建立交接','sendTicket()','primary')+'<p id="err" role="alert"></p>')
@@ -169,5 +249,3 @@ if(online)api('status').then(status=>{
    if(page==='track')render()
  }
 }).catch(()=>{})
-
-function chooseItem(id){if(page==='letter')current=chosen=id}

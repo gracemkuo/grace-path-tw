@@ -137,7 +137,7 @@ test('every home button leads to matching help, hotline or a person',async()=>{
   for(let i=0;i<n;i++){
     run('restart()');await run('ask(starters['+i+'][1])');
     if(run('location.hash').endsWith('human')){run("location.hash='#home'");continue}
-    assert.match(element('screen').innerHTML,/resource-card|先處理今天的食物和住處|拍照或讀取通知/,run('starters['+i+'][0]'));
+    assert.match(element('screen').innerHTML,/resource-card|先處理今天的食物和住處|看不懂通知？從這裡開始/,run('starters['+i+'][0]'));
   }
 });
 test('hospital care, funeral, food and aid items follow the county',()=>{
@@ -289,4 +289,23 @@ test('copy uses just the spoken words',async()=>{
  const {run}=load()
  await run("window.navigator={clipboard:{writeText:async s=>window.copied=s}}; copyGuide({parentElement:{querySelector:s=>s==='p'?{textContent:'您好，我想問'}:{}}})")
  assert.equal(run('copied'),'您好，我想問')
+})
+
+test('notices offer paper, text and phone without mixing sample and user tasks',()=>{
+ const {run}=load()
+ const html=run('notice()')
+ for(const text of ['紙本或照片','貼上或輸入文字','直接打電話'])assert.ok(html.includes(text))
+ assert.doesNotMatch(html,/&lt;small|textarea/)
+ assert.match(run("noticeMode='paper';paperTopic='missing';notice()"),/補哪些文件/)
+ assert.match(run("noticeMode='call';notice()"),/tel:1957/)
+ assert.doesNotMatch(run("noticeMode='example';notice()"),/newtask|textarea/)
+ assert.equal(run('letter'),'')
+ assert.equal(run('Object.keys(plans).length'),0)
+})
+test('saving is offered only after adding a case and can be declined',()=>{
+ const {run}=load()
+ assert.equal(run('devicePanel()'),'')
+ assert.match(run("addPlans(['work']);devicePanel()"),/下次還要接著辦嗎/)
+ assert.match(run('onlyNow=true;devicePanel()'),/這次不儲存/)
+ assert.equal(run('localStorage.getItem(deviceKey)'),undefined)
 })
