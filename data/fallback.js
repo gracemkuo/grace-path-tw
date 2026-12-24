@@ -10,5 +10,7 @@ window.fallback = {
   "homeless": "streetnat",
   "nurse": "nursenat",
   "funerallow": "funerallaw",
-  "aid": "aidnat"
+  "aid": "aidnat",
+  "dent": "dentnat",
+  "disaster": "urgent"
 }

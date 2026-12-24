@@ -26,12 +26,14 @@ TAGS = {
     "mid": "中低收", "rent": "租金 房租 租屋 房東", "child": "孩子 小孩 兒子 女兒",
     "baby": "嬰兒 寶寶 育兒津貼", "health": "醫療 住院 看病", "care": "長照 長輩 失能 中風 臥床",
     "school": "學費", "legal": "債務 討債 法扶", "disabled": "身障 身心障礙",
-    "elder": "老人 年長 敬老", "farmer": "老農 農民 漁民", "birth": "懷孕 孕婦 生產 產檢 生孩子",
+    "elder": "老人 年長 敬老", "farmer": "老農 農民 漁民", "birth": "懷孕 孕婦 生產 產檢 生育 坐月子 生孩子 生小孩 生了小孩 生了孩子 生寶寶 生了寶寶",
     "funeralnat": "喪葬 過世 往生 火化 骨灰", "nurse": "看護 住院 開刀", "injury": "職災 工傷 上班受傷", "nhihelp": "健保費",
-    "calm": "憂鬱 失眠 心情", "indigpension": "原住民", "vet": "榮民",
+    "calm": "憂鬱 失眠 心情 睡不著 睡不好 吃不下 焦慮 壓力大 壓力很大 壓力好大 壓力太大", "indigpension": "原住民", "vet": "榮民",
     "food": "奶粉 尿布 食物銀行 物資", "urgent": "電費 水費 瓦斯 停電 斷電 停水 斷水", "loan": "學貸 就學貸款",
     "aid": "助聽器 輔具 輪椅", "dementia": "失智 走丟 走失",
-    "foreign": "新住民", "aftercare": "更生 出獄 出監 坐牢 服刑", "homeless": "街友 遊民 無家 流浪",
+    "foreign": "新住民 外配 陸配 外籍配偶", "aftercare": "更生 出獄 出監 坐牢 服刑", "homeless": "街友 遊民 無家 流浪",
+    "fraud": "詐騙 被騙 騙走 騙錢", "disaster": "火災 火燒 燒掉 失火 淹水 颱風 地震 受災 天災",
+    "alcohol": "戒酒 酒癮 酗酒 喝酒", "dent": "假牙 牙齒 看牙 缺牙 植牙",
     "powernat": "呼吸器 氧氣 抽痰 維生器材", "fukang": "復康 就醫接送 看病接送 需要接送 交通接送 接送看病 接送就醫",
 }
 CHOICES = {
@@ -42,7 +44,8 @@ CHOICES = {
     "birth": "懷孕生產", "farmer": "農漁民", "funeralnat": "家人過世", "nurse": "住院看護", "injury": "職業災害",
     "nhihelp": "健保費", "calm": "情緒困擾", "indigpension": "原住民", "vet": "榮民",
     "food": "食物與日用品", "urgent": "水電費或急難", "loan": "就學貸款", "aid": "輔具", "dementia": "失智",
-    "aftercare": "出獄後協助", "homeless": "街友", "powernat": "醫療器材電費", "fukang": "就醫接送",
+    "aftercare": "出獄後協助", "homeless": "街友", "powernat": "醫療器材電費", "fraud": "遇到詐騙", "disaster": "火災或天災",
+    "alcohol": "戒酒", "dent": "假牙", "fukang": "就醫接送",
 }
 RELATED = {
     "work": ["job", "early", "train"], "child": ["ccf", "childnat"], "care": ["carer", "ltcpay"],
@@ -50,6 +53,7 @@ RELATED = {
     "school": ["k9aid", "hsaid", "uniaid"], "health": ["nanshan", "tzuchi", "majorill", "nhihelp"],
     "disabled": ["discard", "aid"], "farmer": ["farmins"], "funeralnat": ["funerallow", "cremfree", "survivor", "laborsurvivor"],
     "calm": ["talk15", "talktpe"], "indigpension": ["indigedu", "indigaid"],
+    "foreign": ["imm", "immedu"], "fraud": ["legal"], "disaster": ["urgent"],
     "food": ["ccra"], "urgent": ["tzuchi", "pxaid", "redcross", "privlist"], "rent": ["rentmgr"], "fukang": ["ltcride"],
 }
 
@@ -96,7 +100,7 @@ def nearby(results, rows, county, topics):
     here = [r for r in rows if r["scope"] == county]
     exact = [r for r in here if any(re.search(end, r["id"]) and wanted & topics for end, wanted in LOCAL)]
     near = [] if county == COUNTIES[0] else [r for r in here if
-        r["type"] == "窗口"
+        r["type"] == "窗口" and "社福中心" not in r["group"]
         or "懷孕育兒" in r["group"] and {"birth", "baby"} & topics
         or "長者" in r["group"] and {"elder", "care"} & topics]
     covered = {nat for nat, end in (("nursenat", "nurse(65)?$"), ("funerallaw", "funeral$"))
@@ -107,6 +111,20 @@ def nearby(results, rows, county, topics):
         if r not in ordered:
             ordered.append(r)
     return ordered
+
+
+def center_in(text, rows, county):
+    """The one social welfare centre for the district named in the text.
+
+    Several counties share district names, so outside 臺北市 the county must be known.
+    """
+    t = text.replace("台", "臺")
+    for r in rows:
+        if r["id"].startswith("ctr") and not county and r["name"][:2] in t:
+            return r["id"]
+        if r["id"].startswith("sw") and r["scope"] == county and any(
+                re.search(".[區鄉鎮市]$", x) and (x in t or len(x) > 2 and x[:-1] in t) for x in r["tags"].split()):
+            return r["id"]
 
 
 def update(facts, pending, text):
@@ -222,8 +240,9 @@ def run(data, model, now=None):
         if facts.get("age") == "no":
             topics = [i for i in topics if i != "baby"]
         ids = list(topics)
+        center = center_in(text, rows, facts.get("county") if facts.get("place") != "taipei" else None)
         for r in rows:
-            if r["id"].startswith("ctr") and r["name"][:2] in text:
+            if r["id"] == center:
                 ids.append(r["id"])
         for topic, related in RELATED.items():
             if topic in topics:

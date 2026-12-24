@@ -61,7 +61,9 @@ class AgentTests(TestCase):
         docs=r["checklists"]["low"]
         self.assertEqual(7,len(docs))
         self.assertTrue(docs[-1]["blocked"])
-        self.assertFalse(ask("我住新北市",r["state"])["checklists"])
+        elsewhere=ask("我住新北市",r["state"])["checklists"]
+        self.assertNotIn("low",elsewhere)
+        self.assertEqual(["lownat"],list(elsewhere))
 
     def test_no_eligibility_from_household_registration_alone(self):
         r=ask("我戶籍在臺北市，想申請低收")
@@ -133,6 +135,17 @@ class AgentTests(TestCase):
         self.assertNotIn("ntpcbirth",r["ids"])
         r=ask("我住臺北市",ask("我住高雄，懷孕了")["state"])
         self.assertNotIn("khcgbirth",r["ids"])
+
+    def test_everyday_wording_and_district_centres(self):
+        for text,rid in {"家裡被火燒了":"urgent","我想裝假牙":"dentnat","我是外配":"foreign",
+                         "生小孩有什麼補助":"birth","我被詐騙了":"fraud","想戒酒":"alcohol","吃不下睡不著":"calm"}.items():
+            r=ask(text+"，我住花蓮")
+            self.assertIn(rid,r["ids"],text)
+        rows={x["id"]:x for x in agent.read("resources.js")}
+        centres=[i for i in ask("我住新北板橋，生活費不夠")["ids"] if "社福中心" in rows[i]["group"]]
+        self.assertEqual(1,len(centres))
+        self.assertIn("板橋",rows[centres[0]]["name"])
+        self.assertFalse([i for i in ask("我住高雄，生活費不夠")["ids"] if "社福中心" in rows[i]["group"]])
 
     def test_new_rent_programme_replaces_expired_one(self):
         r=agent.run({"text":"房租太貴"},None,datetime(2027,1,5,tzinfo=agent.TW))

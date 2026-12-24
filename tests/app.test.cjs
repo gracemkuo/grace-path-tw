@@ -280,6 +280,11 @@ test('device persistence needs consent and excludes conversation and notice text
 test('multi-issue chat suggests several options without starting applications',async()=>{
  const {run,element}=load()
  await run("ask('我失業了，房租繳不出來，媽媽住院')")
+ // 先問縣市，再請人勾選
+ assert.match(element('screen').innerHTML,/哪個縣市/)
+ assert.doesNotMatch(element('screen').innerHTML,/幫我整理到我的申請/)
+ assert.ok(element('screen').innerHTML.indexOf('哪個縣市')<element('screen').innerHTML.indexOf('>跳過<'))
+ await run("ask('我住新北市')")
  assert.match(element('screen').innerHTML,/幫我整理到我的申請/)
  assert.match(element('screen').innerHTML,/value="work"/)
  assert.match(element('screen').innerHTML,/value="rent"/)
@@ -316,7 +321,7 @@ test('notice separates issue dates from deadlines and follows a numbered list',(
  assert.equal(result.due,'民國115年12月25日')
  assert.equal(result.needed.join(),'收入證明,戶籍謄本')
  assert.equal(run("noticeFacts('請於文到次日起10日內補正收入證明').due"),'文到次日起10日內')
- for(const x of ['請於2月30日前補件','請於3月1日前補件，4月2日前補交申請表','發文日期：116年2月1日。請補件。','請於3月15日前補交，免附學生證','不予核准，請於3月15日前補件']){
+ for(const x of ['請於2月30日前補件','請於3月1日前補件，4月2日前補交申請表','發文日期：116年2月1日。請補件。','不予核准，請於3月15日前補件']){
   assert.equal(run('noticeFacts('+JSON.stringify(x)+').due'),'',x)
  }
  assert.equal(run("noticeFacts('免附學生證，請於3月1日前補件').needed.length"),0)
@@ -328,4 +333,66 @@ test('photo entry points are separate, and home choices describe needs',()=>{
  assert.match(run('notice()'),/id="album"/)
  assert.doesNotMatch(run('home()'),/我是農民|我是新住民|我是漁民/)
  assert.match(run("card(pick('farmer'))"),/農/)
+})
+
+test('a late-submission warning is not a refusal, and exemptions stay per item',()=>{
+ const {run}=load()
+ const read=s=>JSON.parse(run('JSON.stringify(noticeFacts('+JSON.stringify(s)+'))'))
+ const warning=read('請於115年12月30日前補正薪資證明及戶口名簿，逾期未補正者，不予受理。')
+ assert.equal(warning.bad,false);assert.equal(warning.warned,true)
+ assert.deepEqual(warning.needed,['薪資證明','戶口名簿']);assert.equal(warning.due,'115年12月30日')
+ const exempt=read('請於文到7日內補送存摺封面影本，身分證免附。')
+ assert.deepEqual(exempt.needed,['存摺封面']);assert.equal(exempt.due,'文到7日內')
+ assert.equal(read('請於3月15日前補交，免附學生證').needed.length,0)
+ for(const s of ['查台端逾期未補正，爰駁回申請。','台端逾期未補正，不予核准。','前經通知補正，逾期未補正，駁回申請。','因逾期未補正者，不予核發，業已結案。','所請不予核准。'])assert.equal(read(s).bad,true,s)
+})
+test('stale entries are not recommended but keep the phone number',async()=>{
+ const {run,element}=load()
+ run("Date.now=()=>Date.parse('2027-01-24T12:00:00+08:00')")
+ assert.equal(run("toolset.search(['help']).length"),0)
+ assert.match(run("card(pick('help'))"),/請先確認/)
+ assert.match(run("card(pick('help'))"),/tel:1957/)
+ assert.doesNotMatch(run("card(pick('work'))"),/加入我的申請/)
+ await run("ask('我需要長照')")
+ assert.match(element('screen').innerHTML,/還沒重新核對/)
+ assert.match(element('screen').innerHTML,/href="tel:1966"/)
+})
+test('everyday wording finds help in the right place',async()=>{
+ for(const [text,id] of [['家裡被火燒了','disaster'],['我想裝假牙','dentnat'],['我是外配','foreign'],['我住花蓮，生小孩有什麼補助','birth'],['我被詐騙了','fraud'],['想戒酒','alcohol'],['吃不下睡不著','calm']]){
+  const {run}=load();await run('ask('+JSON.stringify(text)+')')
+  assert.ok(run('topics').includes(id),text)
+ }
+ const {run}=load()
+ assert.ok(!run("toolset.classify('我需要外籍看護')").includes('foreign'))
+ await run("ask('我住新北板橋，生活費不夠')")
+ assert.match(run('pick(topics[0]).name'),/板橋/)
+ assert.equal(run("toolset.nearby(toolset.search(topics),topics).filter(r=>r.group.includes('社福中心')).length"),1)
+})
+test('the list shows a few results at a time',()=>{
+ const {run,element}=load()
+ run("location.hash='#find';render()")
+ const count=()=>(element('matches').innerHTML.match(/<article class="resource-card"/g)||[]).length
+ assert.equal(count(),12)
+ run('showMore()');assert.equal(count(),24)
+ run("pickGroup('榮民')");assert.ok(count()<=12)
+})
+test('every source is listed in plain words',()=>{
+ const {run}=load()
+ const html=run('monitor()')
+ assert.doesNotMatch(html,/指紋|ValueError|HTTPError/)
+ assert.equal((html.match(/<article>/g)||[]).length,run('new Set(resources.map(r=>r.url)).size'))
+})
+test('checklists come before the question about saving',()=>{
+ const {run}=load()
+ const html=run("savePanel=devicePanel;addPlans(['rent116','lownat','ltcpay']);track()")
+ assert.ok(html.indexOf('準備文件')<html.indexOf('下次還要接著辦嗎'))
+ for(const text of ['租賃契約影本','租約影本','照顧狀況筆記'])assert.ok(html.includes(text),text)
+ assert.doesNotMatch(html,/還沒有逐項核對/)
+})
+test('feedback can go by email without any conversation',()=>{
+ const {run}=load()
+ const url=run("location.hash='#find';ctx=['private'];feedbackUrl('意見',true)")
+ assert.ok(url.startsWith('mailto:eating1210kg@gmail.com?subject='))
+ assert.match(decodeURIComponent(url),/查資源/)
+ assert.doesNotMatch(decodeURIComponent(url),/private/)
 })

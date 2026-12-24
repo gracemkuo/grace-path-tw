@@ -83,7 +83,7 @@ def main() -> None:
     )
     assert html.count('</title>') == 1
     html = html.replace('</title>', '</title>' + meta)
-    trial = '<div class="trial">試用版，只收錄部分福利，資格與金額以受理單位為準。急需幫忙請撥 <a href="tel:1957">1957</a>（8 至 22 時）</div>'
+    trial = '<div class="trial">試用版，以受理單位為準。急需幫忙撥 <a href="tel:1957">1957</a></div>'
     assert html.count('<body>') == 1
     html = html.replace('<body>', '<body>' + trial)
     html = re.sub(r'<a href="#desk"[^>]*>顧問工作台 ↗</a>\s*', '', html)

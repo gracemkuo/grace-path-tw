@@ -17,7 +17,7 @@ handoff=function(){
   return '<h1>找真人協助</h1><p>這個網站沒有真人值班。下面的電話可以找到人，請先看服務時間。</p>'+
     (closed1957()?urgentNote():'')+
     (draft?'<div class="note"><b>打電話時可以這樣問</b>\n'+E(draft)+'</div>':'')+
-    card(pick('help'))+card(pick('legal'))+B('找各區社福中心',"searchFor('社工')",'primary')
+    card(pick('help'))+card(pick('legal'))+B('找各區社福中心','findCenters()','primary')
 }
 savePanel=devicePanel
 restoreDevice()

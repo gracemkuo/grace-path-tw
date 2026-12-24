@@ -56,7 +56,7 @@ function presentAnswer(text,answer){
    rows.map(item=>'<li>'+E(item.label.split('｜')[0])+(item.blocked?'（需要協助）':'')+'</li>').join('')+'</ul>'+
    B('加入我的申請',"acceptPlan('"+id+"')",'primary')+' <a target="_blank" rel="noreferrer" href="'+pick(id).url+'">核對來源 ↗</a></article>').join('')
   for(let i=0;i<ctx.length;i++)if(ctx[i].includes('<!--actions-->'))ctx[i]=ctx[i].includes('小路整理的文件清單')?'':ctx[i].split('<!--actions-->')[0]+'</div>'
-  ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response)+'<!--actions-->'+prompt+suggestionsFor(matches)+' '+A('找真人','human')+'</div>')
+  ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response)+'<!--actions-->'+prompt+(['place','county'].includes(answer.state.pending)?'':suggestionsFor(matches))+' '+A('找真人','human')+'</div>')
   if(check)ctx.push('<div class="reply"><h2>小路整理的文件清單</h2><!--actions-->'+check+'</div>')
   if(matches.length)ctx.push('<details><summary>查看 '+matches.length+' 項資源和資料來源</summary>'+matches.map(card).join('')+'</details>')
   ctx.push('<small>'+(answer.mode==='model'?'本機 AI':'本機規則備援')+' · 未送件</small>')

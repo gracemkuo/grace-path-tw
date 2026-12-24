@@ -56,7 +56,7 @@ function addPlans(ids){
   const drafts=[...document.querySelectorAll('.case-todo')].map(el=>[el.id,el.value])
   render()
   for(const [id,value] of drafts)if($(id))$(id).value=value
-  ;((!remember&&!onlyNow&&$('device'))||$('case-'+current))?.scrollIntoView({block:'start'})
+  ;$('case-'+current)?.scrollIntoView({block:'start'})
  }
  else go('track')
 }
@@ -219,10 +219,10 @@ function track(){
  if(!ids.length)settle()
  else if(!plans[current])current=ids[0]
  return '<h1>我的申請</h1><p>'+(ids.length?'共 '+ids.length+' 件，點開就能備文件、記進度。':'先選想了解的項目，之後可以再加。')+'這裡只做紀錄，不會送件。</p>'+
- (savePanel===devicePanel?savePanel():'')+nextList(ids)+together()+
+ (savePanel===devicePanel&&ids.length&&!remember&&!onlyNow?'<p id="unsaved">這份清單還沒儲存。'+B('前往儲存',"$('device').scrollIntoView({block:'center'})",'demo-link')+'</p>':'')+
+ nextList(ids)+ids.map(caseCard).join('')+together()+savePanel()+
  '<details class="bundle" id="new-plan" '+(!ids.length?'open':'')+'><summary>＋ 新增申請</summary>'+picker(true)+'</details>'+
- ids.map(caseCard).join('')+
- (ids.length?B('列印全部申請與文件','print()'):'')+(savePanel===devicePanel?'':savePanel())+
+ (ids.length?B('列印全部申請與文件','print()'):'')+
  (online&&ticket()?'<p>公益顧問　'+E(ticket().status)+' '+A('查看回覆','human')+'</p>':'')
 }
 function printCases(){
@@ -276,6 +276,7 @@ function changeStorage(){
 function showDevice(){
  const el=$('device')
  if(el)el.outerHTML=devicePanel()
+ if($('unsaved'))$('unsaved').hidden=remember||onlyNow
 }
 function devicePanel(){
  if(!Object.keys(plans).length&&!remember&&!storageWarning)return ''
