@@ -10,7 +10,7 @@ engine=model.LocalModel()
 atexit.register(engine.close)
 root=Path(__file__).resolve().parent
 # 只有列在這裡的檔案能從瀏覽器讀取
-WEB=['index.html','app.js','applications.js','chat.js','story.js','save.js','style.css','companions.png','favicon.svg','feedback.js']
+WEB=['index.html','app.js','applications.js','guide.js','chat.js','story.js','save.js','style.css','companions.png','favicon.svg','feedback.js']
 DATA=['safety.js','fallback.js','topics.js','resources.js','status.js','checklists.js','docguide.js']
 PUBLIC={**{n:root/'web'/n for n in WEB},**{'data/'+n:root/'data'/n for n in DATA}}
 PUBLIC.update({'ocr/'+p.name:p for p in (root/'vendor'/'ocr').iterdir() if p.suffix in ('.js','.gz')})

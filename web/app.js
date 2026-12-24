@@ -1,4 +1,4 @@
-const $=x=>document.getElementById(x),E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),B=(t,a,c='')=>'<button class="'+c+'" onclick="'+E(a)+'">'+E(t)+'</button>',A=(t,x,c='')=>'<a class="btn '+c+'" href="#'+x+'">'+t+'</a>',pick=id=>resources.find(r=>r.id===id),options=(xs,v)=>xs.map(x=>'<option '+(v===x?'selected':'')+'>'+E(x)+'</option>').join(''),online=location.protocol==='http:',pages={home:'說說近況',find:'查資源',track:'我的申請',letter:'看公文',human:'找真人'}
+const $=x=>document.getElementById(x),E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),B=(t,a,c='')=>'<button class="'+c+'" onclick="'+E(a)+'">'+E(t)+'</button>',A=(t,x,c='')=>'<a class="btn '+c+'" href="#'+x+'">'+t+'</a>',pick=id=>resources.find(r=>r.id===id),options=(xs,v)=>xs.map(x=>'<option '+(v===x?'selected':'')+'>'+E(x)+'</option>').join(''),online=location.protocol==='http:',pages={home:'說說近況',find:'查資源',track:'我的申請',letter:'看公文',human:'找真人',guide:'使用說明'}
 let facts={},turn=0;let page='home',ctx=[],plans={},current='lownat',chosen='',area='未確認',flags={},draft='',letter='',preview='',model=false,topics=[],q='',kind='全部類型',scope='全部地區',group='全部對象',version=0
 const key='grace-path-demo-v2'
 try{
@@ -28,7 +28,7 @@ function render(){
  const same=prev===page
  $('menu').innerHTML=Object.entries(pages).map(([id,title])=>'<a class="'+(id===page?'on':'')+'" href="#'+id+'">'+title+'</a>').join('')
  $('screen').className=page+(same?'':' page-in')
- $('screen').innerHTML=({home,find,letter:notice,human:()=>handoff(false),desk:()=>handoff(true),track,audit:monitor})[page]()
+ $('screen').innerHTML=({guide,home,find,letter:notice,human:()=>handoff(false),desk:()=>handoff(true),track,audit:monitor})[page]().replace('</h1>',()=>'</h1>'+(page==='home'?'':pageHelp(page)))
  if(page==='find')filterList();if(page==='letter'&&noticeMode==='text'&&noticeRead&&letter)parseNotice()
  if(!same){window.scrollTo(0,0);return}
  window.scrollTo(0,y)

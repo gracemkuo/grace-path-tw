@@ -20,12 +20,28 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','data/topics.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/applications.js','web/app.js']) {
+  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','data/topics.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/applications.js','web/guide.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={};resources.forEach(r=>r.checked='2026-12-24')");
   return {run, element};
 }
+
+test('guide links, inline instructions and storage advice match each edition',()=>{
+  const {run,element}=load();
+  for(const isPublic of [false,true]){
+    if(isPublic) run("pages.about='理念';savePanel=devicePanel");
+    run("location.hash='#guide';render()");
+    const html=element('screen').innerHTML;
+    assert.match(html,isPublic?/要，存到這台裝置/:/讀取進度/);
+    assert.doesNotMatch(html,isPublic?/讀取進度/:/要，存到這台裝置/);
+    for(const id of ['home','find','letter','track','human','audit']){
+      assert.ok(html.includes('href="#'+id+'"'));
+      run("location.hash='#"+id+"';render()");
+      assert.match(element('screen').innerHTML,/class="page-help"/);
+    }
+  }
+});
 
 test('guest pages use one assistant and never create empty cases',()=>{
   const {run}=load();
