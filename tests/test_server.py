@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import server
 from services import refresh
+from services.agent.loop import COUNTIES
 
 
 class Resources(unittest.TestCase):
@@ -29,8 +30,17 @@ class Resources(unittest.TestCase):
             for k in ("name", "group", "who", "amount", "action", "url", "checked"):
                 self.assertTrue(r[k], (r["id"], k))
             self.assertIn(r["level"], ("F", "S"))
-            self.assertIn(r["scope"], ("全臺", "臺北市"))
+            self.assertIn(r["scope"], ("全臺",) + COUNTIES)
             self.assertNotRegex("".join(map(str, r.values())), "[<>\"]")
+
+    def test_every_county_has_window_birth_and_elder_items(self):
+        rows = refresh.read("resources.js")
+        self.assertEqual(set(COUNTIES), {r["scope"] for r in rows} - {"全臺"})
+        for c in COUNTIES:
+            local = [r for r in rows if r["scope"] == c]
+            self.assertTrue(any(r["type"] == "窗口" and r["phone"] for r in local), c)
+            for group in ("懷孕育兒", "長者"):
+                self.assertTrue(any(group in r["group"].split() for r in local), (c, group))
 
     def test_view_counter_is_not_a_change(self):
         self.assertEqual(refresh.stable("甲 點閱數： 165,715 乙"), refresh.stable("甲 點閱數： 165,720 乙"))
@@ -40,10 +50,19 @@ class Resources(unittest.TestCase):
         url = "https://example.org/a"
         with patch.object(refresh, "old", {url: {"base": "previous"}}, create=True), \
              patch.object(refresh.time, "sleep"), \
-             patch.object(refresh, "get", side_effect=["User-agent: *", "<title>new</title>" + "z"*180]):
+             patch.object(refresh, "get", side_effect=["User-agent: *"] + ["<title>new</title>" + "z"*180]*2):
             result = refresh.scan(("https://example.org", [url]))[url]
         self.assertEqual(result["state"], "異動待核")
         self.assertEqual(result["base"], "previous")
+
+    def test_page_that_differs_on_every_visit_needs_manual_check(self):
+        url = "https://example.org/a"
+        with patch.object(refresh, "old", {url: {"base": "previous"}}, create=True), \
+             patch.object(refresh.time, "sleep"), \
+             patch.object(refresh, "get", side_effect=["User-agent: *", "<title>a</title>" + "y"*180,
+                                                       "<title>a</title>" + "z"*180]):
+            result = refresh.scan(("https://example.org", [url]))[url]
+        self.assertEqual(result["state"], "請手查來源 內容每次不同")
 
 
 class LocalService(unittest.TestCase):

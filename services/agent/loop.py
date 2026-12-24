@@ -6,8 +6,12 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 TW = timezone(timedelta(hours=8))
+COUNTIES = ("臺北市", "新北市", "桃園市", "臺中市", "臺南市", "高雄市", "基隆市", "新竹市", "新竹縣",
+            "苗栗縣", "彰化縣", "南投縣", "雲林縣", "嘉義市", "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣",
+            "臺東縣", "澎湖縣", "金門縣", "連江縣")
 QUESTIONS = {
     "place": ("你目前住在哪裡？不用說地址。", ["臺北市", "其他縣市"]),
+    "county": ("戶籍在哪個縣市？各地加碼多半看戶籍。", list(COUNTIES[1:])),
     "registration": ("戶籍也在臺北市嗎？這會影響該問哪個公所。", ["是", "不是", "不確定"]),
     "job": ("離職時有拿到離職證明嗎？", ["有", "沒有"]),
     "age": ("需要照顧的孩子中，有未滿兩歲的嗎？", ["有", "沒有"]),
@@ -62,22 +66,49 @@ def usable(row, audit, now):
             and audit.get(row["url"], {}).get("state") != "異動待核")
 
 
+def county_in(text):
+    """County other than 臺北市 named in the text. Bare 新竹 or 嘉義 could be a city or a county."""
+    for part in re.split("戶籍|設籍", text)[1:2] + [text]:
+        for c in COUNTIES[1:]:
+            if c in part or c[:2] not in ("新竹", "嘉義") and c[:2] in part:
+                return c
+
+
+def nearby(results, rows, county, topics):
+    """Add the county's own window, birth and elder items once the county is known."""
+    if not results or county not in COUNTIES[1:]:
+        return results
+    near = [r for r in rows if r["scope"] == county and (
+        r["type"] == "窗口"
+        or "懷孕育兒" in r["group"] and {"birth", "baby"} & set(topics)
+        or "長者" in r["group"] and {"elder", "care"} & set(topics))]
+    return results[:1] + near + [r for r in results[1:] if r not in near]
+
+
 def update(facts, pending, text):
     """Only explicit answers may change facts. The model cannot set them."""
     if pending and text in ("跳過", "不確定", "不知道", "不想回答"):
         facts[pending] = "skip"
         return
-    if pending and pending not in ("place", "need"):
+    if pending and pending not in ("place", "county", "need"):
         if text in ("有", "是", "有的", "有拿到", "對", "是的"):
             facts[pending] = "yes"
         elif text in ("沒有", "不是", "沒拿到", "拿不到", "沒有拿到", "沒", "否"):
             facts[pending] = "no"
-    t = text.replace("台", "臺")
-    if re.search("其他縣市|不住臺北|不在臺北|^(?:我住|住在|住|我目前住在)?(?:新北|桃園|基隆|新竹|苗栗|臺中|彰化|雲林|南投|嘉義|臺南|高雄|屏東|宜蘭|花蓮|臺東|澎湖|金門|連江)", t):
+    t = text.replace("台", "臺").replace("馬祖", "連江")
+    county = county_in(t)
+    if re.search("其他縣市|不住臺北|不在臺北|(?:^|[，。、 ])我?(?:目前|現在)?(?:住在|住)(?:新北|桃園|基隆|新竹|苗栗|臺中|彰化|雲林|南投|嘉義|臺南|高雄|屏東|宜蘭|花蓮|臺東|澎湖|金門|連江)|^(?:新北|桃園|基隆|新竹|苗栗|臺中|彰化|雲林|南投|嘉義|臺南|高雄|屏東|宜蘭|花蓮|臺東|澎湖|金門|連江)", t):
         facts["place"] = "other"
+        if county:
+            facts["county"] = county
     elif re.search("^(?:臺北市?$)|(?:住|住在|居住在|人住在)臺北|設籍且實際住在臺北", t):
         facts["place"] = "taipei"
-    if re.search("戶籍不在臺北|戶籍在新北|沒設籍臺北", t):
+        if facts.get("registration") != "no":
+            facts.pop("county", None)
+    if county and re.search("戶籍|設籍", t):
+        facts["county"] = county
+        facts["registration"] = "no"
+    elif re.search("戶籍不在臺北|沒設籍臺北", t):
         facts["registration"] = "no"
     elif re.search("(戶籍也?在|設籍在?|設籍且實際住在)臺北", t):
         facts["registration"] = "yes"
@@ -123,7 +154,8 @@ def run(data, model, now=None):
     previous = state.get("topics", [])
     if not isinstance(old, dict) or not isinstance(previous, list):
         raise ValueError("invalid state")
-    facts = {k:v for k,v in old.items() if k in QUESTIONS and v in ("yes","no","skip","taipei","other")}
+    facts = {k:v for k,v in old.items() if k in QUESTIONS and v in ("yes","no","skip","taipei","other")
+             or k=="county" and v in COUNTIES}
     pending = state.get("pending", "")
     if not isinstance(pending, str):
         raise ValueError("invalid question")
@@ -183,6 +215,7 @@ def run(data, model, now=None):
                 if r not in results:
                     results.append(r)
                 break
+        results[:] = nearby(results, [r for r in rows if usable(r,audit,now)], facts.get("county"), topics)
         return {r["id"]:r["name"] for r in results}
 
     def checklist(_):
@@ -233,6 +266,8 @@ def run(data, model, now=None):
         missing = []
         if not facts.get("place") and ids:
             missing = ["place"]
+        elif ids and facts.get("place")=="other" and "county" not in facts and pending!="county":
+            missing = ["county"]
         else:
             if ids & {"low","mid"} and facts.get("place")=="taipei":
                 missing.append("registration")

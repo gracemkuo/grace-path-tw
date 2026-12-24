@@ -71,6 +71,14 @@ class Accounts(unittest.TestCase):
         a.progress('one','delete',result)
         self.assertIsNone(a.progress('one','load',{})['data'])
 
+    def test_county_benefit_progress_can_be_saved(self):
+        plan = {**self.data['plans']['work'],'items':{a.guide['base'][0]:1}}
+        data = dict(self.data,plans=dict(khcgbirth=plan),current='khcgbirth')
+        self.assertEqual(data,a.validate(data))
+        for key in ('khcgwin','missing','conditional'):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                a.validate(dict(self.data,plans={key:plan},current=key))
+
     def test_reject_unrecognized_data(self):
         for key,value in [('stage',9),('reminder','" onfocus="'),('extra',['x'*501]),('photo','abc'),('items',{'bad':1})]:
             with self.subTest(key=key), self.assertRaises(ValueError):

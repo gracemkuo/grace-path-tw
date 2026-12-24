@@ -79,6 +79,31 @@ class AgentTests(TestCase):
         self.assertIn("eldernat",r["ids"])
         self.assertNotIn("low",r["ids"])
 
+    def test_county_items_follow_the_named_county(self):
+        r=ask("我住台中，家裡有老人")
+        self.assertEqual("臺中市",r["state"]["facts"]["county"])
+        self.assertTrue({"tccgold","tccgwin"}<=set(r["ids"]))
+        scopes={x["scope"] for x in agent.read("resources.js") if x["id"] in r["ids"]}
+        self.assertEqual({"全臺","臺中市"},scopes)
+        self.assertNotIn("tccgbirth",r["ids"])
+        self.assertIn("matsubirth",ask("我懷孕了，住在馬祖")["ids"])
+
+    def test_other_county_is_asked_and_bare_hsinchu_is_not_guessed(self):
+        r=ask("其他縣市",ask("我懷孕了")["state"])
+        self.assertEqual("county",r["state"]["pending"])
+        self.assertIn("hsinchubirth",ask("新竹縣",r["state"])["ids"])
+        self.assertEqual("skip",ask("跳過",r["state"])["state"]["facts"]["county"])
+        r=ask("我住新竹，懷孕了")
+        self.assertNotIn("county",r["state"]["facts"])
+        self.assertEqual("county",r["state"]["pending"])
+
+    def test_household_county_wins_and_moving_to_taipei_clears_it(self):
+        r=ask("我住新北，戶籍在高雄，懷孕了")
+        self.assertIn("khcgbirth",r["ids"])
+        self.assertNotIn("ntpcbirth",r["ids"])
+        r=ask("我住臺北市",ask("我住高雄，懷孕了")["state"])
+        self.assertNotIn("khcgbirth",r["ids"])
+
     def test_new_rent_programme_replaces_expired_one(self):
         r=agent.run({"text":"房租太貴"},None,datetime(2027,1,5,tzinfo=agent.TW))
         self.assertEqual(["rent116"],r["ids"])

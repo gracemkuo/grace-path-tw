@@ -20,7 +20,7 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/app.js']) {
+  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={}");
@@ -82,6 +82,29 @@ test('jurisdiction and expiry constrain recommendations',()=>{
   assert.deepEqual(ids("['rent']"),['rent116']);
   assert.equal(run("Date.now=()=>Date.parse('2027-03-01');toolset.search(['work']).length"),0);
 });
+test('every county can be chosen and lists its own items first',()=>{
+  const {run,element}=load();
+  assert.equal(run('counties.length'),22);
+  assert.match(run('find()'),/>連江縣</);
+  run("go('find');render();scope='高雄市';pickGroup('懷孕育兒')");
+  const html=element('matches').innerHTML;
+  assert.ok(html.indexOf('生育補助（高雄市）')<html.indexOf('全臺 ／'));
+  assert.doesNotMatch(html,/臺北市 ／|臺中市 ／/);
+  run("scope='僅全臺';filterList()");
+  assert.doesNotMatch(element('matches').innerHTML,/（高雄市）/);
+});
+test('chat adds local items and asks which county',async()=>{
+  const {run,element}=load();
+  await run("ask('我懷孕了，住在台東')");
+  assert.equal(run('area'),'臺東縣');
+  assert.match(element('screen').innerHTML,/生育補助（臺東縣）/);
+  run('restart()');
+  await run("ask('我懷孕了')");await run("ask('其他縣市')");
+  assert.equal(run('turn'),'county');
+  await run("ask('我住嘉義市')");
+  assert.equal(run('area'),'嘉義市');
+  assert.match(element('screen').innerHTML,/生育補助（嘉義市）/);
+});
 test('people can browse by group and see who, amount and next step',()=>{
   const {run,element}=load();
   run("go('find');render();pickGroup('長者')");
@@ -92,6 +115,20 @@ test('people can browse by group and see who, amount and next step',()=>{
   assert.ok(run("groups.slice(1).every(g=>resources.some(r=>r.group.split(' ').includes(g)))"));
   run("pickGroup('全部對象');q='116年中央擴大租金補貼';filterList()");
   assert.match(element('matches').innerHTML,/尚未開始/);
+});
+test('documents page covers the same counties and groups as the resource list',()=>{
+  const {run}=load();
+  assert.ok(run('preparable().length')>140);
+  run("scope='高雄市';group='懷孕育兒';narrow()");
+  assert.equal(run('current'),'khcgbirth');
+  const html=run('docs()');
+  assert.match(html,/生育補助（高雄市）/);assert.match(html,/懷孕或出生證明/);assert.match(html,/還沒有逐項核對/);
+  assert.match(html,/tel:07-336-8333/);
+  assert.doesNotMatch(html,/生育補助（臺中市）|設籍且實際住在臺北市/);
+  run('mark(0,1)');
+  assert.equal(run('Object.keys(plans).join()'),'khcgbirth');
+  assert.ok(run("groups.filter(g=>!['全部對象','社福中心','心理支持','一般民眾','長者'].includes(g)).every(g=>docGuide.groups[g])"));
+  assert.ok(run("resources.filter(canPrepare).every(r=>itemsFor(r.id).length>=4)"));
 });
 test('checklists keep separate state and address missing documents',()=>{
   const {run}=load();

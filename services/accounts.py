@@ -23,7 +23,14 @@ ROOT = data_dir(Path(os.getenv('LOCALAPPDATA') or Path.home()))
 DB = ROOT / 'progress.sqlite3'
 pending, sessions = {}, {}
 lock = threading.Lock()
-catalog = json.loads((Path(__file__).resolve().parents[1]/'data'/'checklists.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
+def data_file(name):
+    return json.loads((Path(__file__).resolve().parents[1]/'data'/name).read_text('utf8').split('=',1)[1].strip().rstrip(';'))
+
+
+catalog = data_file('checklists.js')
+guide = data_file('docguide.js')
+guide_items = guide['base'] + [x for xs in guide['groups'].values() for x in xs]
+plan_ids = (catalog.keys() - {'conditional'}) | {r['id'] for r in data_file('resources.js') if r['type'] == '政府'}
 
 
 def credentials(provider):
@@ -107,9 +114,8 @@ def finish(provider, state, browser, code, previous=''):
 def validate(data):
     if not isinstance(data,dict) or set(data) != {'plans','flags','current'}:
         raise ValueError()
-    ids = {'low','mid','work','baby'}
     plans, flags = data['plans'], data['flags']
-    if not isinstance(plans,dict) or not plans or not plans.keys() <= ids or data['current'] not in plans:
+    if not isinstance(plans,dict) or not plans or not plans.keys() <= plan_ids or data['current'] not in plans:
         raise ValueError()
     if not isinstance(flags,dict) or not flags.keys() <= set('0123') or any(type(x)!=bool for x in flags.values()):
         raise ValueError()
@@ -122,7 +128,7 @@ def validate(data):
             raise ValueError()
         if not isinstance(d['extra'],list) or len(d['extra'])>50 or any(not isinstance(x,str) or len(x)>500 for x in d['extra']):
             raise ValueError()
-        allowed = catalog[key] + (catalog['conditional'] if key in ('low','mid') else [])
+        allowed = catalog.get(key, guide_items) + (catalog['conditional'] if key in ('low','mid') else [])
         if not isinstance(d['items'],dict) or not d['items'].keys() <= set(allowed):
             raise ValueError()
         if any(type(x)!=int or x not in range(3) for x in d['items'].values()):

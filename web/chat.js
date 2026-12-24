@@ -1,7 +1,7 @@
 // Only confirmed checklist choices write to the existing case tracker.
 let conversation = {}, suggestion = {}, pendingRequest = false
 function restart(){
-  ctx=[];topics=[];facts={};area='未確認';turn=0;version++
+  ctx=[];topics=[];facts={};area='未確認';scope='全部地區';turn=0;version++
   conversation={};suggestion={};pendingRequest=false;render()
 }
 function home(){
@@ -30,6 +30,10 @@ function acceptPlan(id){
 function presentAnswer(text,answer){
   conversation=answer.state
   topics=answer.ids
+  const known=answer.state.facts
+  if(known.place==='taipei')setArea('臺北市')
+  else if(counties.includes(known.county))setArea(known.county)
+  else if(known.place==='other')setArea('其他縣市')
   const matches=toolset.search(answer.ids)
   suggestion=answer.checklists
   const f=conversation.facts
