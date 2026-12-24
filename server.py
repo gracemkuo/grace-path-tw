@@ -1,7 +1,7 @@
 import base64,subprocess,json,os,webbrowser,sys,re,urllib.request,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-import agent, inference, atexit
+import accounts, agent, inference, atexit
 engine=inference.LocalModel()
 atexit.register(engine.close)
 root=Path(__file__).resolve().parent
@@ -25,9 +25,10 @@ class Handler(BaseHTTPRequestHandler):
  def do_GET(self):
   if self.headers.get('Host')!=host:return self.send_error(403)
   name=self.path.split('?')[0][1:] or 'index.html'
+  if name in ('auth/line/callback','auth/google/callback'):return accounts.callback(self)
   if name=='config':return self.send(json.dumps({'model':bool(os.getenv('LAMP_MODEL')), 'agent': engine.available}).encode())
   if name=='companions.png':return self.send((root/name).read_bytes(),'image/png')
-  if name not in ['chat.js','checklists.js','index.html','resources.js','status.js','app.js','style.css']:return self.send_error(404)
+  if name not in ['story.js','save.js','story.css','chat.js','checklists.js','index.html','resources.js','status.js','app.js','style.css']:return self.send_error(404)
   self.send((root/name).read_bytes(),{'html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]])
  def do_POST(self):
   if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.headers.get('X-Lamp')!='1':
@@ -41,9 +42,12 @@ class Handler(BaseHTTPRequestHandler):
   try:n=int(self.headers.get('Content-Length',0))
   except ValueError:return self.send_error(400)
   if self.path=='/agent' and n>16000:return self.send_error(413)
-  if not 0<n<=7000000 or self.path not in ['/ocr','/classify','/agent']:return self.send_error(400)
+  if not 0<n<=7000000 or self.path not in ['/ocr','/classify','/agent','/account']:return self.send_error(400)
   try:
    b=self.rfile.read(n)
+   if self.path=='/account':
+    if n>100000:return self.send_error(413)
+    return accounts.account(self,host,json.loads(b))
    if self.path=='/agent':
     result=agent.run(json.loads(b),engine if engine.available else None)
    elif self.path=='/ocr':

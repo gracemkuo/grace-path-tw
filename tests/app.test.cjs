@@ -20,12 +20,31 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['resources.js','status.js','checklists.js','chat.js','app.js']) {
+  for (const f of ['resources.js','status.js','checklists.js','story.js','save.js','chat.js','app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={}");
   return {run, element};
 }
+
+test('guest pages use one assistant and never create empty cases',()=>{
+  const {run}=load();
+  assert.match(run('home()'),/小路/);
+  assert.doesNotMatch(run('home()+docs()+notice()+track()'),/恩恩|橄欖|✦/);
+  assert.equal(run('Object.keys(plans).length'),0);
+  assert.match(run('thinking()'),/paws/);
+  assert.match(run('journey(5)'),/未核准/);
+  assert.doesNotMatch(run('journey(5)'),/已核准/);
+});
+
+test('save payload only includes explicit progress and skips unsaved pages',()=>{
+  const {run}=load();
+  const data=JSON.parse(run("ctx=['private'];letter='private';current='work';plan().stage=2;current='low';snapshot()"));
+  assert.deepEqual(Object.keys(data),['plans','flags','current']);
+  assert.equal(data.current,'work');
+  assert.equal(data.plans.work.stage,2);
+  assert.doesNotMatch(JSON.stringify(data),/private/);
+});
 
 test('multi-turn answers preserve employment and child needs',async()=>{
   const {run}=load();
