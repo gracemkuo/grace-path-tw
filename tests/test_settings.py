@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from settings import data_dir, setting
+from services.settings import data_dir, setting
 
 
 class GracePathSettings(unittest.TestCase):

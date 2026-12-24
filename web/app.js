@@ -1,5 +1,5 @@
 const $=x=>document.getElementById(x),E=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;"),B=(t,a,c='')=>'<button class="'+c+'" onclick="'+E(a)+'">'+E(t)+'</button>',A=(t,x,c='')=>'<a class="btn '+c+'" href="#'+x+'">'+t+'</a>',pick=id=>resources.find(r=>r.id===id),options=(xs,v)=>xs.map(x=>'<option '+(v===x?'selected':'')+'>'+E(x)+'</option>').join(''),online=location.protocol==='http:',pages={home:'說說近況',find:'查資源',docs:'備文件',letter:'看公文',human:'找真人',track:'我的進度'},cases=['我快繳不出房租了','生活費不夠，今天沒飯吃','住院的錢湊不出來','我一個人帶兩個孩子','家裡長輩需要照顧','我被裁員了','我收到補件通知','我想找真人談談']
-let facts={},turn=0;let page='home',ctx=[],plans={},current='low',area='未確認',flags={},draft='',letter='',preview='',model=false,topics=[],q='',kind='全部類型',scope='全部地區',version=0
+let facts={},turn=0;let page='home',ctx=[],plans={},current='low',area='未確認',flags={},draft='',letter='',preview='',model=false,topics=[],q='',kind='全部類型',scope='全部地區',group='全部對象',version=0
 const key='grace-path-demo-v2'
 try{
  const oldKey='lamp-demo-v2', oldTicket=localStorage.getItem(oldKey)
@@ -20,16 +20,19 @@ function render(){
  if(page==='find')filterList();if(page==='letter'&&letter)parseNotice();window.scrollTo(0,0)
 }
 const toolset={classify(s){
- let hits=[];for(let [r,k] of [[/房租|租金|房東|租屋/,'rent'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/長輩|長照|失能|照顧|老人/,'care carer elder'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外籍/,'foreign'],[/移工|欠薪/,'labor']])if(r.test(s))hits.push(...k.split(' '));return hits},
- search(ids){return [...new Set(ids)].map(pick).filter(r=>r&&!(area==='其他縣市'&&r.scope==='臺北市')&&!expired(r))}}
+ let hits=[];for(let [r,k] of [[/房租|租金|房東|租屋/,'rent'],[/懷孕|孕婦|生產|產檢|生孩子/,'birth prenatal preg'],[/喪葬|過世|往生/,'funeralnat survivor laborsurvivor'],[/職災|工傷|上班受傷/,'injury'],[/健保費|欠健保/,'nhihelp'],[/憂鬱|失眠|心情/,'calm talk15'],[/原住民/,'indigpension indigedu'],[/榮民/,'vet'],[/老農|農民|漁民/,'farmer farmins'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/長輩|長照|失能|照顧|老人/,'care carer elder oldpension ltcpay'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外籍/,'foreign'],[/移工|欠薪/,'labor']])if(r.test(s))hits.push(...k.split(' '));return hits},
+ search(ids){const ok=r=>r&&!(area==='其他縣市'&&r.scope==='臺北市')&&!expired(r);return [...new Set(ids.map(id=>ok(pick(id))?id:fallback[id]))].map(pick).filter(ok)}}
+// 臺北市項目不適用，或項目已截止時，依 data/fallback.js 改列全國或新年度的項目。
 const expired=r=>Date.now()>Date.parse(r.checked+'T00:00:00+08:00')+30*864e5||(r.until&&Date.now()>Date.parse(r.until))||audit.sources[r.url]?.state==='異動待核'
 async function post(endpoint,b){const r=await fetch('/'+endpoint,{method:'POST',headers:{'X-Grace-Path':'1'},body:b});if(!r.ok)throw Error();return r.json()}
+// 危機規則在 data/safety.js，與 services/agent/loop.py 共用。寧可多提醒，不可漏掉。
+const crisis=s=>Object.keys(safetyRules).filter(k=>safetyRules[k].some(p=>new RegExp(p).test(s.replace(/\s/g,''))))
 async function ask(s){
  s=s.trim();if(!s)return;const tick=++version;pendingRequest=false
 
  if(/台北市|臺北市/.test(s)&&!/不在|沒有設籍|沒設籍/.test(s))area='臺北市'
  if(/其他縣市|新北市|桃園市|高雄市|台中市|臺中市|不在台北/.test(s))area='其他縣市'
- const risk=/威脅|恐嚇|危險|家暴|被打|虐待|逼債|不想活|自殺|傷害|想死|輕生|救命/.test(s),urgent=/沒飯|沒錢吃|沒東西吃|沒地方住|住處|沒地方睡|無處|沒得吃|斷糧|快餓|沒錢買飯/.test(s),doc=/公文|通知|補件|補正|收到信/.test(s)
+ const alerts=crisis(s),selfharm=alerts.includes('selfharm'),danger=alerts.includes('danger'),risk=selfharm||danger,urgent=alerts.includes('basic'),doc=/公文|通知|補件|補正|收到信/.test(s)
  if(!risk&&!urgent&&/真人|志工|社工|找人談/.test(s))return go('human')
  if(online&&!risk&&!urgent&&!doc&&await consult(s,tick))return
  let ids=toolset.classify(s),used=false
@@ -48,7 +51,8 @@ async function ask(s){
  if(district)ids.unshift(district.id)
  topics=[...new Set([...ids,...topics])]
  let rr=toolset.search(topics),out=''
- if(risk)out='<div class="note">請先到安全處。有立即危險請撥 <a href="tel:110">110</a> 或 <a href="tel:119">119</a>，保護求助可撥 <a href="tel:113">113</a>。不必等線上回覆。</div>'
+ if(selfharm)out='<div class="note">謝謝你願意說出來。你的安全比任何申請都重要。現在就可以撥 <a href="tel:1925">1925</a> 安心專線，24 小時免付費，有人會聽你說，也可以撥生命線 <a href="tel:1995">1995</a>。如果已經受傷，或怕自己會馬上做出傷害自己的事，請撥 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>，並請身邊的人陪著你。</div>'
+ if(danger)out+='<div class="note">請先到安全處。有立即危險請撥 <a href="tel:110">110</a> 或 <a href="tel:119">119</a>，保護求助可撥 <a href="tel:113">113</a>。不必等線上回覆。</div>'
  if(urgent)out+='<div class="note">先處理今天的食物和住處。請直接撥 <a href="tel:1957">1957</a> 說明現在需要協助，不必先備齊申請文件。</div>'+B('查社福中心',"searchFor('社工')")
  if(doc)out+=A('拍照或讀取通知','letter','primary')
  if(/失聯|拿不到|無法取得/.test(s))out+='<p>若聯絡親人有風險，請先保護自己。可以請承辦人說明能否查調，或如何陳述難以取得證明的原因。</p>'
@@ -69,13 +73,15 @@ async function ask(s){
 }
 function card(r){
  let old=expired(r)
- return '<article><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?'資料待重新確認，請先查原始頁面。':r.action)+'</p>'+(r.phone&&!old?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(lists[r.id]&&!old?B('核對文件',"selectPlan('"+r.id+"')"):'')+B('請顧問協助',"requestHelp('"+r.id+"')")+'<br><small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　受理至 '+r.until.slice(0,16).replace('T',' '):'')+'</small></article>'
+ return '<article><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?'已截止或待重新確認，請先查原始頁面。':(r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':'')+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone&&!old?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(lists[r.id]&&!old?B('核對文件',"selectPlan('"+r.id+"')"):'')+B('請顧問協助',"requestHelp('"+r.id+"')")+'<br><small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small></article>'
 }
 function requestHelp(id){draft='我想詢問「'+pick(id).name+'」，請問第一步怎麼做？';go('human')}
-function find(){return '<h1>找福利與服務</h1><input value="'+E(q)+'" id="keyword" placeholder="試試 1957、租屋、文山、家扶" aria-label="搜尋" oninput="q=this.value;filterList()"><div id="tools"><select aria-label="地區" onchange="scope=this.value;filterList()">'+options(['全部地區','僅全臺','僅臺北市'],scope)+'</select><select aria-label="類型" onchange="kind=this.value;filterList()">'+options(['全部類型','政府','專線','民間','窗口','索引'],kind)+'</select>'+B('重設',"searchFor('')")+'</div><p><small>試收錄 '+resources.length+' 筆。免費諮詢另有標示，其他電話費及服務條件請洽各單位。</small></p><div id="matches"></div>'}
-function searchFor(x){q=x;kind='全部類型';scope='全部地區';go('find')}
+function find(){return '<h1>找福利與服務</h1><input value="'+E(q)+'" id="keyword" placeholder="試試 1957、租屋、文山、家扶" aria-label="搜尋" oninput="q=this.value;filterList()"><div id="tools"><select aria-label="地區" onchange="scope=this.value;filterList()">'+options(['全部地區','僅全臺','僅臺北市'],scope)+'</select><select aria-label="類型" onchange="kind=this.value;filterList()">'+options(['全部類型','政府','專線','民間','窗口','索引'],kind)+'</select>'+B('重設',"searchFor('')")+'</div><h2>你想幫誰找？</h2><div id="groups">'+groups.map(g=>'<button aria-pressed="'+(g===group)+'" onclick="pickGroup(\''+g+'\')">'+g+'</button>').join('')+'</div><p><small>收錄 '+resources.length+' 筆，不是全部福利。各縣市另有加碼，請再問戶籍地公所或 1957。免費諮詢另有標示，其他電話費及服務條件請洽各單位。</small></p><div id="matches"></div>'}
+const groups=['全部對象','長者','兒童少年','懷孕育兒','學生','身心障礙','低收急難','工作失業','醫療健康','長照照顧','租屋居住','單親家庭','心理支持','受害保護','原住民','新住民','榮民','農漁民','稅務','一般民眾','社福中心']
+function pickGroup(g){group=g;document.querySelectorAll('#groups button').forEach(b=>b.ariaPressed=String(b.textContent===g));filterList()}
+function searchFor(x){q=x;group='全部對象';kind='全部類型';scope='全部地區';go('find')}
 function filterList(){const norm=x=>x.toLowerCase().replaceAll('台','臺').replace(/[- ]/g,'')
- let rows=resources.filter(r=>(scope==='全部地區'||scope.endsWith(r.scope))&&(kind==='全部類型'||kind===r.type)&&q.trim().split(/\s+/).every(k=>norm([r.id==="legal"?"法扶":"",r.name,r.phone,r.tags,r.action,r.provider,r.scope].join(' ')).includes(norm(k))))
+ let rows=resources.filter(r=>(scope==='全部地區'||scope.endsWith(r.scope))&&(kind==='全部類型'||kind===r.type)&&(group==='全部對象'||r.group.split(' ').includes(group))&&q.trim().split(/\s+/).every(k=>norm([r.id==="legal"?"法扶":"",r.name,r.phone,r.tags,r.group,r.who,r.action,r.provider,r.scope].join(' ')).includes(norm(k))))
  $('matches').innerHTML=rows.length?'<h2>'+rows.length+' 筆結果</h2>'+rows.map(card).join(''):'<div class="note">這份清單還沒收錄相符資料。可洽 1957 或用其他平台找找看。</div>'+card(pick('ifare'))+card(pick('help'))}
 const {conditional,...lists}=documentCatalog
 const conditions=['設籍且實際住在臺北市','家中有人在學','打零工或無固定雇主','和親屬失聯或聯絡有風險']

@@ -1,6 +1,6 @@
 """Private loopback model process. No shell, remote endpoint or model-controlled URLs."""
 import json
-from settings import data_dir, setting
+from services.settings import data_dir, setting
 import os
 from pathlib import Path
 import secrets

@@ -4,7 +4,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+DATA = Path(__file__).resolve().parents[2] / "data"
 TW = timezone(timedelta(hours=8))
 QUESTIONS = {
     "place": ("你目前住在哪裡？不用說地址。", ["臺北市", "其他縣市"]),
@@ -22,17 +22,36 @@ TAGS = {
     "mid": "中低收", "rent": "租金 房租 租屋 房東", "child": "孩子 小孩 兒子 女兒",
     "baby": "嬰兒 寶寶 育兒津貼", "health": "醫療 住院 看病", "care": "長照 長輩 失能",
     "school": "學費", "legal": "債務 討債 法扶", "disabled": "身障 身心障礙",
+    "elder": "老人 年長 敬老", "farmer": "老農 農民 漁民", "birth": "懷孕 孕婦 生產 產檢 生孩子",
+    "funeralnat": "喪葬 過世 往生", "injury": "職災 工傷 上班受傷", "nhihelp": "健保費",
+    "calm": "憂鬱 失眠 心情", "indigpension": "原住民", "vet": "榮民",
 }
 CHOICES = {
     "work": "失業", "low": "低收入家庭", "mid": "中低收入戶", "rent": "房租",
     "child": "養育子女", "baby": "嬰幼兒", "care": "長照", "health": "醫療",
     "disabled": "身障", "elder": "年長者", "school": "學費", "foreign": "新住民",
     "labor": "薪資糾紛", "legal": "法律債務", "family": "家庭變故", "help": "不明或急難",
+    "birth": "懷孕生產", "farmer": "農漁民", "funeralnat": "家人過世", "injury": "職業災害",
+    "nhihelp": "健保費", "calm": "情緒困擾", "indigpension": "原住民", "vet": "榮民",
+}
+RELATED = {
+    "work": ["job", "early", "train"], "child": ["ccf", "childnat"], "care": ["carer", "ltcpay"],
+    "elder": ["oldpension", "ltcpay", "dentnat"], "birth": ["prenatal", "preg", "parentleave"],
+    "school": ["k9aid", "hsaid", "uniaid"], "health": ["majorill", "nhihelp"],
+    "disabled": ["discard", "aid"], "farmer": ["farmins"], "funeralnat": ["survivor", "laborsurvivor"],
+    "calm": ["talk15", "talktpe"], "indigpension": ["indigedu", "indigaid"],
 }
 
 
 def read(name):
-    return json.loads((ROOT / name).read_text("utf8").split("=", 1)[1])
+    return json.loads((DATA / name).read_text("utf8").split("=", 1)[1])
+
+
+def crisis(text):
+    """Which kinds of danger the text mentions. Checked before any model call."""
+    compact = re.sub(r"\s", "", text)
+    return [kind for kind, patterns in read("safety.js").items()
+            if any(re.search(p, compact) for p in patterns)]
 
 
 def usable(row, audit, now):
@@ -95,7 +114,7 @@ def run(data, model, now=None):
     text = data["text"].strip()
     if not text or len(text) > 500:
         raise ValueError("invalid text")
-    if re.search("家暴|威脅|危險|被打|虐待|自殺|想死|不想活|輕生|救命|傷害|沒飯|沒錢吃|沒地方住|無處可住|斷糧", text):
+    if crisis(text):
         return {"mode": "urgent", "trace": [], "ids": [], "checklists": {}}
     state = data.get("state", {})
     if not isinstance(state, dict):
@@ -119,9 +138,12 @@ def run(data, model, now=None):
     audit = read("status.js")["sources"]
     now = now or datetime.now(TW)
     catalog = read("checklists.js")
+    # 臺北市項目不適用，或項目已截止時，改列全國或新年度的項目。
+    fallback = read("fallback.js")
     results, docs, trace = [], {}, []
     local = facts.get("place") == "taipei" and facts.get("registration") == "yes"
     used = False
+    error = ""
 
     def search(args):
         nonlocal topics
@@ -147,17 +169,20 @@ def run(data, model, now=None):
         for r in rows:
             if r["id"].startswith("ctr") and r["name"][:2] in text:
                 ids.append(r["id"])
-        for topic, related in {"work":["job"],"child":["ccf"],"care":["carer"]}.items():
+        for topic, related in RELATED.items():
             if topic in topics:
                 ids.extend(related)
         for rid in dict.fromkeys(ids):
-            r = next((x for x in rows if x["id"] == rid), None)
-            if not r or not usable(r,audit,now):
-                continue
-            if r["scope"] == "臺北市" and (facts.get("place")=="other" or
-                    rid in ("low","mid") and facts.get("registration")=="no"):
-                continue
-            results.append(r)
+            for candidate in (rid, fallback.get(rid)):
+                r = next((x for x in rows if x["id"] == candidate), None)
+                if not r or not usable(r,audit,now):
+                    continue
+                if r["scope"] == "臺北市" and (facts.get("place")=="other" or
+                        rid in ("low","mid") and facts.get("registration")=="no"):
+                    continue
+                if r not in results:
+                    results.append(r)
+                break
         return {r["id"]:r["name"] for r in results}
 
     def checklist(_):
@@ -193,7 +218,9 @@ def run(data, model, now=None):
                     isinstance(t,str) and t in CHOICES for t in action["topics"])):
                 raise ValueError("invalid topics")
             used = True
-        except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError):
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError, IndexError) as e:
+            if model is not None:
+                error = type(e).__name__
             model = None
             action = default
         name = action["tool"]
@@ -229,4 +256,4 @@ def run(data, model, now=None):
     return {"mode":"model" if used and model is not None else "rules", "trace":trace,
             "state":{"facts":facts,"topics":topics,"pending":question},
             "question":prompt, "answers":answers+["跳過"] if question else [],
-            "ids":[r["id"] for r in results], "checklists":docs}
+            "ids":[r["id"] for r in results], "checklists":docs, "error":error}

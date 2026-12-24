@@ -1,0 +1,10 @@
+window.fallback = {
+  "low": "lownat",
+  "mid": "lownat",
+  "elder": "eldernat",
+  "disabled": "disnat",
+  "child": "childnat",
+  "family": "famnat",
+  "health": "urgent",
+  "rent": "rent116"
+}

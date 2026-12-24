@@ -3,12 +3,14 @@ import csv
 import http.client
 import json
 import os
+import tempfile
 import threading
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 import server
-import refresh
+from services import refresh
 
 
 class Resources(unittest.TestCase):
@@ -18,8 +20,21 @@ class Resources(unittest.TestCase):
         self.assertTrue(all(r["url"].startswith("https://") for r in rows))
         self.assertEqual(13, sum(r["id"].startswith("ctr") for r in rows))
         self.assertEqual("1957", next(r for r in rows if r["id"] == "help")["phone"])
-        with (server.root / "福利資源清單.csv").open(encoding="utf-8-sig") as f:
+        with (server.root / "data" / "福利資源清單.csv").open(encoding="utf-8-sig") as f:
             self.assertEqual([r["id"] for r in rows], [r[0] for r in list(csv.reader(f))[1:]])
+
+    def test_every_record_is_complete(self):
+        rows = refresh.read("resources.js")
+        for r in rows:
+            for k in ("name", "group", "who", "amount", "action", "url", "checked"):
+                self.assertTrue(r[k], (r["id"], k))
+            self.assertIn(r["level"], ("F", "S"))
+            self.assertIn(r["scope"], ("全臺", "臺北市"))
+            self.assertNotRegex("".join(map(str, r.values())), "[<>\"]")
+
+    def test_view_counter_is_not_a_change(self):
+        self.assertEqual(refresh.stable("甲 點閱數： 165,715 乙"), refresh.stable("甲 點閱數： 165,720 乙"))
+        self.assertNotEqual(refresh.stable("補助 5000 元"), refresh.stable("補助 6000 元"))
 
     def test_change_needs_review(self):
         url = "https://example.org/a"
@@ -34,6 +49,11 @@ class Resources(unittest.TestCase):
 class LocalService(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        tmp = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(tmp.cleanup)
+        logs = patch.object(server.log, "PATH", Path(tmp.name) / "agent.jsonl")
+        logs.start()
+        cls.addClassCleanup(logs.stop)
         cls.httpd = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         cls.port = cls.httpd.server_port
         server.host = f"127.0.0.1:{cls.port}"
@@ -55,8 +75,13 @@ class LocalService(unittest.TestCase):
 
     def test_ui_and_private_files(self):
         self.assertIn("恩典有路".encode(), self.request("/")[1])
-        for path in ["/server.py", "/.git/config", "/../server.py", "/.env"]:
+        for path in ["/server.py", "/.git/config", "/../server.py", "/.env",
+                     "/services/accounts.py", "/data/../server.py", "/data/%E7%A6%8F%E5%88%A9%E8%B3%87%E6%BA%90%E6%B8%85%E5%96%AE.csv"]:
             self.assertEqual(404, self.request(path)[0])
+
+    def test_every_page_asset_is_served(self):
+        for path in server.PUBLIC:
+            self.assertEqual(200, self.request("/" + path)[0], path)
 
     def test_wrong_host_and_cross_origin(self):
         self.assertEqual(403, self.request("/", Host="invalid.example")[0])
@@ -80,5 +105,11 @@ class LocalService(unittest.TestCase):
             status, body = self.request("/agent",payload,**hdr)
             self.assertEqual(200,status)
             self.assertEqual("rules",json.loads(body)["mode"])
+            self.assertNotIn("error",json.loads(body))
             self.assertEqual(422,self.request("/agent",b"{}",**hdr)[0])
             self.assertEqual(413,self.request("/agent",b"x"*16001,**hdr)[0])
+        written = server.log.PATH.read_text("utf8")
+        self.assertIn('"search"',written)
+        self.assertIn('"where"',written)
+        for private in ("房東", "\\u623f", "rent"):
+            self.assertNotIn(private,written)

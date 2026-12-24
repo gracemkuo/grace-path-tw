@@ -1,13 +1,21 @@
 import base64,subprocess,json,os,webbrowser,sys,re,urllib.request,threading
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-from settings import setting
-import accounts, agent, inference, atexit
-engine=inference.LocalModel()
+import atexit
+import time
+from services import accounts, log
+from services.agent import loop, model
+from services.settings import setting
+engine=model.LocalModel()
 atexit.register(engine.close)
 root=Path(__file__).resolve().parent
+# 只有列在這裡的檔案能從瀏覽器讀取
+WEB=['index.html','app.js','chat.js','story.js','save.js','style.css','story.css','companions.png']
+DATA=['safety.js','fallback.js','resources.js','status.js','checklists.js']
+PUBLIC={**{n:root/'web'/n for n in WEB},**{'data/'+n:root/'data'/n for n in DATA}}
+TYPES={'html':'text/html','css':'text/css','js':'text/javascript','png':'image/png'}
 def ocr(b):
- p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-File',str(root/'ocr.ps1')],input=base64.b64encode(b)+b'\n',capture_output=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
+ p=subprocess.run(['powershell.exe','-NoProfile','-NonInteractive','-File',str(root/'services'/'ocr.ps1')],input=base64.b64encode(b)+b'\n',capture_output=True,timeout=30,creationflags=subprocess.CREATE_NO_WINDOW)
  if p.returncode:raise RuntimeError(p.stderr.decode('utf8','replace')[:800])
  return base64.b64decode(p.stdout.strip()).decode()
 def classify(text):
@@ -28,9 +36,8 @@ class Handler(BaseHTTPRequestHandler):
   name=self.path.split('?')[0][1:] or 'index.html'
   if name in ('auth/line/callback','auth/google/callback'):return accounts.callback(self)
   if name=='config':return self.send(json.dumps({'model':bool(setting('MODEL')), 'agent': engine.available}).encode())
-  if name=='companions.png':return self.send((root/name).read_bytes(),'image/png')
-  if name not in ['story.js','save.js','story.css','chat.js','checklists.js','index.html','resources.js','status.js','app.js','style.css']:return self.send_error(404)
-  self.send((root/name).read_bytes(),{'html':'text/html','css':'text/css','js':'text/javascript'}[name.split('.')[-1]])
+  if name not in PUBLIC:return self.send_error(404)
+  self.send(PUBLIC[name].read_bytes(),TYPES[name.split('.')[-1]])
  def do_POST(self):
   if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.headers.get('X-Grace-Path')!='1':
    # Drain small rejected requests so Windows doesn't reset the socket before the 403 arrives.
@@ -44,27 +51,33 @@ class Handler(BaseHTTPRequestHandler):
   except ValueError:return self.send_error(400)
   if self.path=='/agent' and n>16000:return self.send_error(413)
   if not 0<n<=7000000 or self.path not in ['/ocr','/classify','/agent','/account']:return self.send_error(400)
+  began=time.monotonic()
   try:
    b=self.rfile.read(n)
    if self.path=='/account':
     if n>100000:return self.send_error(413)
     return accounts.account(self,host,json.loads(b))
    if self.path=='/agent':
-    result=agent.run(json.loads(b),engine if engine.available else None)
+    result=loop.run(json.loads(b),engine if engine.available else None)
+    log.write(event='/agent',mode=result['mode'],steps=result['trace'],ms=int((time.monotonic()-began)*1000),error=result.pop('error',''))
    elif self.path=='/ocr':
     if not b.startswith((b'\x89PNG',b'\xff\xd8')):return self.send_error(415)
     result=ocr(b)
    else:result=classify(b.decode())
    self.send(json.dumps(result).encode())
-  except Exception:self.send_error(422)
+  except Exception as e:
+   log.write(event=self.path,ms=int((time.monotonic()-began)*1000),error=type(e).__name__,where=log.where(e))
+   self.send_error(422)
 def watch():
- import time, datetime
+ import datetime
  while True:
   try:
-   stamp=json.loads((root/'status.js').read_text('utf8').split('=',1)[1])['date']
+   stamp=json.loads((root/'data'/'status.js').read_text('utf8').split('=',1)[1])['date']
    if datetime.datetime.now()-datetime.datetime.fromisoformat(stamp)>=datetime.timedelta(days=1):
-    subprocess.run([sys.executable,'-B',str(root/'refresh.py')],cwd=root,timeout=400)
-  except Exception: print('Please check status.js or run refresh.py manually')
+    subprocess.run([sys.executable,'-B',str(root/'services'/'refresh.py')],cwd=root,timeout=400)
+  except Exception as e:
+   log.write(event='refresh',error=type(e).__name__,where=log.where(e))
+   print('Please check data/status.js or run services/refresh.py manually')
   time.sleep(86400)
 if __name__=='__main__':
  port=int(setting('PORT','18743'))

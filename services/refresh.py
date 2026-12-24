@@ -1,12 +1,15 @@
 import json,re,time,hashlib,datetime,concurrent.futures,urllib.request,urllib.parse,urllib.robotparser,html,csv
 from pathlib import Path
-root=Path(__file__).resolve().parent
-def read(f):return json.loads((root/f).read_text('utf8').split('=',1)[1])
+data=Path(__file__).resolve().parents[1]/'data'
+def read(f):return json.loads((data/f).read_text('utf8').split('=',1)[1])
 def get(url):
  req=urllib.request.Request(url,headers={'User-Agent':'GracePathResourceCheck/0.2'})
  with urllib.request.urlopen(req,timeout=8) as r:
   if urllib.parse.urlsplit(r.url).hostname!=urllib.parse.urlsplit(url).hostname:raise ValueError('redirect')
   return r.read(3000000).decode('utf8','replace')
+def stable(txt):
+ # 點閱數每次造訪都會變，不算內容異動
+ return re.sub(r'(點閱次數|點閱數|點閱率|瀏覽人次|瀏覽人數)\D{0,4}[\d,]+',r'\1',txt)
 def scan(group):
  site,urls=group
  try:
@@ -30,7 +33,7 @@ def scan(group):
    txt=' '.join(txt.split())
    title=re.search('(?is)<title[^>]*>(.*?)</title>',s)
    if len(txt)<150 or not title or '錯誤' in title[1]:raise ValueError('empty')
-   fingerprint=hashlib.sha256(txt.encode()).hexdigest()
+   fingerprint=hashlib.sha256(stable(txt).encode()).hexdigest()
    before=old.get(u,{});base=before.get('base',fingerprint)
    phones=sorted(set(re.findall(r'02-\d{4}-\d{4}|0800-\d{3}-\d{3}',txt)))
    hits=re.findall(r'.{0,8}(?:申請資格|應備文件|服務對象|申請期間|補助對象).{0,23}',txt)
@@ -40,10 +43,10 @@ def scan(group):
  return results
 if __name__=='__main__':
  items=read('resources.js')
- with (root/'福利資源清單.csv').open('w',encoding='utf-8-sig',newline='') as f:
-  w=csv.writer(f);w.writerow('識別碼 項目 地區 類型 單位 關鍵詞 下一步 電話 來源 人工查閱日 截止時間'.split())
-  for x in items:w.writerow([x[k] for k in 'id name scope type provider tags action phone url checked until'.split()])
- out=root/'status.js'
+ with (data/'福利資源清單.csv').open('w',encoding='utf-8-sig',newline='') as f:
+  w=csv.writer(f);w.writerow('識別碼 項目 對象 地區 類型 單位 誰可以問 金額或內容 下一步 電話 開始時間 截止時間 查證程度 來源 查閱日 關鍵詞'.split())
+  for x in items:w.writerow([{'F':'已核對來源頁','S':'申請前再核對'}[x[k]] if k=='level' else x[k] for k in 'id name group scope type provider who amount action phone start until level url checked tags'.split()])
+ out=data/'status.js'
  old=read('status.js')['sources'] if out.exists() else {}
  groups={}
  for x in items:

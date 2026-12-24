@@ -1,6 +1,6 @@
 """Loopback-only OAuth and account-scoped progress. No provider tokens on disk."""
 import base64
-from settings import data_dir, setting
+from services.settings import data_dir, setting
 import contextlib
 import datetime
 import hashlib
@@ -23,7 +23,7 @@ ROOT = data_dir(Path(os.getenv('LOCALAPPDATA') or Path.home()))
 DB = ROOT / 'progress.sqlite3'
 pending, sessions = {}, {}
 lock = threading.Lock()
-catalog = json.loads(Path(__file__).with_name('checklists.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
+catalog = json.loads((Path(__file__).resolve().parents[1]/'data'/'checklists.js').read_text('utf8').split('=',1)[1].strip().rstrip(';'))
 
 
 def credentials(provider):

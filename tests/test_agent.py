@@ -1,8 +1,10 @@
 """Read-only agent regression tests, independent of model files and wall time."""
+import json
+from pathlib import Path
 from datetime import datetime, timedelta
 from unittest import TestCase, mock
 
-import agent
+from services.agent import loop as agent
 
 NOW = datetime(2026,12,24,12,tzinfo=agent.TW)
 
@@ -63,6 +65,24 @@ class AgentTests(TestCase):
             self.assertEqual(1,f.call_count)
             self.assertEqual(["rent"],r["ids"])
 
+    def test_related_and_fallback_ids_exist(self):
+        ids={x["id"] for x in agent.read("resources.js")}
+        fallback=agent.read("fallback.js")
+        used=set(agent.CHOICES)|set(agent.TAGS)|set(fallback)|set(fallback.values())
+        used|={i for v in agent.RELATED.values() for i in v}
+        self.assertEqual(set(),used-ids)
+        self.assertLessEqual(set(agent.TAGS),set(agent.CHOICES))
+
+    def test_other_county_gets_national_programme(self):
+        r=ask("我住高雄，生活費不夠，家裡有老人")
+        self.assertIn("lownat",r["ids"])
+        self.assertIn("eldernat",r["ids"])
+        self.assertNotIn("low",r["ids"])
+
+    def test_new_rent_programme_replaces_expired_one(self):
+        r=agent.run({"text":"房租太貴"},None,datetime(2027,1,5,tzinfo=agent.TW))
+        self.assertEqual(["rent116"],r["ids"])
+
     def test_expired_data_or_changed_source(self):
         d={"text":"我失業了"}
         self.assertEqual([],agent.run(d,None,NOW+timedelta(days=40))["ids"])
@@ -77,6 +97,20 @@ class AgentTests(TestCase):
         for text in ("今天沒飯吃","家暴威脅","沒地方住"):
             self.assertEqual("urgent",ask(text,model=f)["mode"])
         f.assert_not_called()
+
+    def test_crisis_wording(self):
+        cases = json.loads(Path(__file__).with_name("crisis_cases.json").read_text("utf8"))
+        for kind, texts in cases.items():
+            for text in texts:
+                with self.subTest(text=text):
+                    found = agent.crisis(text)
+                    if kind == "none":
+                        self.assertEqual([], found)
+                        continue
+                    self.assertIn(kind, found)
+                    f = mock.Mock()
+                    self.assertEqual("urgent", ask(text, model=f)["mode"])
+                    f.assert_not_called()
 
     def test_skip_and_answer_in_isolation(self):
         r=ask("失業")

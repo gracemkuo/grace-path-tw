@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
-import accounts as a
+from services import accounts as a
 
 
 class Accounts(unittest.TestCase):

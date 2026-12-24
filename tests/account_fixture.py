@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-import accounts
+from services import accounts
 import server
 
 def mock(endpoint,data=None,bearer=None):
@@ -21,6 +21,7 @@ if __name__=='__main__':
     accounts.request_json=mock
     with tempfile.TemporaryDirectory() as tmp, server.ThreadingHTTPServer(('127.0.0.1',0),server.Handler) as site:
         accounts.DB=Path(tmp)/'test.db'
+        server.log.PATH=Path(tmp)/'agent.jsonl'
         server.host='127.0.0.1:'+str(site.server_port)
         print('http://'+server.host,flush=True)
         site.serve_forever()

@@ -53,6 +53,9 @@ progress{width:100%;accent-color:var(--rust)}
 img{max-width:100%;max-height:350px}
 #tools{display:flex;flex-wrap:wrap;gap:8px}
 #tools select{flex:1}
+#groups{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+#groups button{margin:0;padding:7px 13px;font-weight:500}
+#groups button[aria-pressed=true]{background:var(--rust);border-color:var(--rust);color:white}
 @media(max-width:940px){header{flex-wrap:wrap;padding:13px 0;gap:10px}nav{order:3;width:100%;justify-content:space-around}section{margin:22px auto}.grid{grid-template-columns:1fr 1fr}.grid button{padding:14px 10px}.intro{grid-template-columns:60% 40%}}
 @media(max-width:680px){body{font-size:16px}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;text-align:center}nav a{padding:4px 0;font-size:15px}.brand{font-size:24px}.phone{font-size:14px}.intro{display:block;position:relative;margin:6px 0}.intro h1{font-size:clamp(24px,6.6vw,36px);margin:1px 0 7px}.intro p{max-width:56%;font-size:15px}.friends{position:absolute;top:6px;right:-4px;width:43%}.eyebrow{font-size:14px}#say{padding:11px;margin:15px 0}.sendrow{gap:8px}.sendrow button{padding:9px 10px;font-size:15px}.grid{gap:8px}.grid button{font-size:15px;padding:13px 9px}#wait,small{font-size:13px}h2{font-size:20px}.safe{margin:15px 0}footer{gap:9px}footer button{font-size:14px}}
 @media print{header,nav,footer,.btn,button{display:none}section,main,.layout{width:100%;margin:0}article{break-inside:avoid}}

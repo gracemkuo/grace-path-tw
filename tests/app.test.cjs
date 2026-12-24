@@ -20,7 +20,7 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['resources.js','status.js','checklists.js','story.js','save.js','chat.js','app.js']) {
+  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={}");
@@ -59,11 +59,39 @@ test('urgent needs come before paperwork',async()=>{
   await run("ask('家暴威脅，我想找真人')");
   assert.match(element('screen').innerHTML,/tel:110/);
 });
+test('crisis wording matches the shared cases and shows the right hotline',async()=>{
+  const cases=JSON.parse(fs.readFileSync(path.join(__dirname,'crisis_cases.json'),'utf8'));
+  const tel={selfharm:/tel:1925/,danger:/tel:113/,basic:/tel:1957/};
+  for(const [kind,texts] of Object.entries(cases)) for(const text of texts){
+    const {run,element}=load();
+    const found=JSON.parse(run('JSON.stringify(crisis('+JSON.stringify(text)+'))'));
+    if(kind==='none'){assert.deepEqual(found,[],text);continue}
+    assert.ok(found.includes(kind),text);
+    await run('ask('+JSON.stringify(text)+')');
+    assert.match(element('screen').innerHTML,tel[kind],text);
+  }
+});
 test('jurisdiction and expiry constrain recommendations',()=>{
   const {run}=load();
-  assert.equal(run("area='其他縣市';toolset.search(['low','work']).length"),1);
-  assert.equal(run("Date.now=()=>Date.parse('2027-01-01');toolset.search(['rent']).length"),0);
+  const ids=x=>JSON.parse(run("JSON.stringify(toolset.search("+x+").map(r=>r.id))"));
+  assert.deepEqual(ids("['low','mid']"),['low','mid']);
+  run("area='其他縣市'");
+  assert.deepEqual(ids("['low','mid','work','elder']"),['lownat','work','eldernat']);
+  assert.deepEqual(ids("['rent']"),['rent']);
+  run("Date.now=()=>Date.parse('2027-01-01')");
+  assert.deepEqual(ids("['rent']"),['rent116']);
   assert.equal(run("Date.now=()=>Date.parse('2027-03-01');toolset.search(['work']).length"),0);
+});
+test('people can browse by group and see who, amount and next step',()=>{
+  const {run,element}=load();
+  run("go('find');render();pickGroup('長者')");
+  const html=element('matches').innerHTML;
+  assert.match(html,/老農津貼/);assert.match(html,/誰可以問/);assert.match(html,/金額或內容/);
+  assert.doesNotMatch(html,/育嬰留職停薪津貼/);
+  assert.ok(run("resources.every(r=>r.group.split(' ').every(g=>groups.includes(g)))"));
+  assert.ok(run("groups.slice(1).every(g=>resources.some(r=>r.group.split(' ').includes(g)))"));
+  run("pickGroup('全部對象');q='116年中央擴大租金補貼';filterList()");
+  assert.match(element('matches').innerHTML,/尚未開始/);
 });
 test('checklists keep separate state and address missing documents',()=>{
   const {run}=load();
