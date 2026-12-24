@@ -94,6 +94,18 @@ class AgentTests(TestCase):
         self.assertEqual(set(),used-ids)
         self.assertLessEqual(set(agent.TAGS),set(agent.CHOICES))
 
+    def test_specific_troubles_share_the_browser_rules(self):
+        ids={x["id"] for x in agent.read("resources.js")}
+        self.assertEqual(set(),{i for _,v in agent.read("topics.js") for i in v.split()}-ids)
+        for text,first in [("工作時受傷","injury"),("老闆欠我三個月薪水","labor"),("兒子吸毒","drug"),
+                           ("房東不還押金","legal"),("看病沒人載","fukang")]:
+            self.assertEqual(first,ask("我住高雄，"+text)["ids"][0],text)
+        r=ask("我住高雄，敬老卡怎麼辦")
+        self.assertEqual("khcgcard",r["ids"][0])
+        self.assertNotIn("seniorcard",r["ids"])
+        r=ask("兒子吸毒")
+        self.assertIn("drug",ask("我住高雄",r["state"])["ids"])
+
     def test_other_county_gets_national_programme(self):
         r=ask("我住高雄，生活費不夠，家裡有老人")
         self.assertIn("lownat",r["ids"])

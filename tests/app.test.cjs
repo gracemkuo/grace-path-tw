@@ -20,7 +20,7 @@ function load() {
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   const run = code => vm.runInContext(code, sandbox);
-  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/applications.js','web/app.js']) {
+  for (const f of ['data/resources.js','data/status.js','data/checklists.js','data/docguide.js','data/safety.js','data/fallback.js','data/topics.js','web/story.js','web/save.js','web/chat.js','web/feedback.js','web/applications.js','web/app.js']) {
     run(fs.readFileSync(path.join(__dirname,'..',f),'utf8'));
   }
   run("Date.now=()=>Date.parse('2026-12-24T12:00:00+08:00');audit.sources={};resources.forEach(r=>r.checked='2026-12-24')");
@@ -76,8 +76,47 @@ test('common troubles find something to ask about',async()=>{
     const {run,element}=load();
     await run('ask('+JSON.stringify(text)+')');
     if(id)assert.ok(run('topics').includes(id),text+' '+run('topics'));
-    if(id)assert.match(element('screen').innerHTML,/可能相關的服務/,text);
+    if(id)assert.match(element('screen').innerHTML,/可能相關的服務|resource-card lead/,text);
   }
+});
+test('the most relevant service shows its phone inside the reply',async()=>{
+  const {run,element}=load();
+  await run("ask('我住臺北市，想問法律問題')");
+  let html=element('screen').innerHTML,reply=html.split('class="reply"')[1].split('class="area"')[0];
+  assert.match(reply,/撥打 02-412-8518/);
+  assert.doesNotMatch(html,/核對文件|可能相關的服務/);
+  run('restart()');await run("ask('我住臺北市，房東說要告我')");
+  html=element('screen').innerHTML;reply=html.split('class="reply"')[1].split('class="area"')[0];
+  assert.match(reply,/lead"><h3>電話法律諮詢/);
+  assert.match(html,/其他可能相關的服務/);
+  run('restart()');await run("ask('我住臺北市，收到補件通知')");
+  assert.doesNotMatch(element('screen').innerHTML,/resource-card lead/);
+  // 還在問縣市時，先問完再推薦，不把好幾項塞在一起。
+  run('restart()');await run("ask('我快繳不出房租了')");
+  assert.doesNotMatch(element('screen').innerHTML,/resource-card lead/);
+});
+test('typed questions lead with a fitting service in and outside Taipei',async()=>{
+  const cases=JSON.parse(fs.readFileSync(path.join(__dirname,'topic_cases.json'),'utf8'));
+  const {run,element}=load(),known=new Set(run('resources.map(r=>r.id)'));
+  for(const [,ids] of run('topicRules'))for(const id of ids.split(' '))assert.ok(known.has(id),id);
+  for(const [text,want] of Object.entries(cases))for(const county of ['臺北市','高雄市']){
+    run("location.hash='#home';page='home';restart();setArea('"+county+"')");
+    await run('ask('+JSON.stringify(text)+')');
+    const html=run("ctx.join('')"),before=html.split('resource-card')[0];
+    const flag=/tel:1925/.test(before)?'SELF':/tel:113/.test(before)?'DANGER':/先處理今天的食物/.test(html)?'BASIC':/看不懂通知/.test(html)?'DOC':run('location.hash').endsWith('human')?'HUMAN':'';
+    const name=html.match(/lead"><h3>([^<]+)/)?.[1]||html.match(/resource-card"><small>[^<]*<\/small><h3>([^<]+)/)?.[1];
+    const got=flag||run('resources').find(r=>r.name===name)?.id||'NONE';
+    assert.ok(want.includes(got),text+'（'+county+'）得到 '+got);
+  }
+  run('restart()');await run("ask('你好')");
+  assert.match(element('screen').innerHTML,/撥打 1957/);
+});
+test('letters asking for money back show the repayment date',()=>{
+  const {run}=load(),read=s=>JSON.parse(run('JSON.stringify(noticeFacts('+JSON.stringify(s)+'))'));
+  const back=read('溢領補助款12000元，請於116年2月10日前繳回。');
+  assert.equal(back.payback,true);assert.equal(back.due,'116年2月10日');
+  assert.equal(read('台端溢領津貼，請於文到30日內繳還。').due,'文到30日內');
+  for(const s of ['核定補助，如有溢領，應於30日內繳回。','無須繳回溢領款項。','請填妥回條後於3月1日前繳回。','經審核符合資格，每月核發5000元。',run('sample')])assert.equal(read(s).payback,false,s);
 });
 test('night answers do not rely on 1957 alone',async()=>{
   for(const [time,closed] of [['23:30',true],['07:59',true],['08:00',false],['21:59',false],['22:00',true]]){

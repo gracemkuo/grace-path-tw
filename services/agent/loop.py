@@ -86,7 +86,8 @@ def county_in(text):
 
 
 LOCAL = [("food$", {"food"}), ("aidctr$", {"aid", "disabled"}), ("nurse(65)?$", {"nurse"}),
-         ("funeral$", {"funeralnat"}), ("ask$", {"nurse", "funeralnat"})]
+         ("funeral$", {"funeralnat"}), ("ask$", {"nurse", "funeralnat"}),
+         ("(gold|old)$", {"doublenine"}), ("card$", {"seniorcard"})]
 
 
 def nearby(results, rows, county, topics):
@@ -94,11 +95,15 @@ def nearby(results, rows, county, topics):
 
     A county's own nursing or funeral rule replaces the general national note.
     """
-    if not results or county not in COUNTIES:
+    if county not in COUNTIES:
         return results
+    # 敬老卡和重陽禮金各縣市不同，問的就是這一項時，當地項目排最前面。
+    local_first = bool(topics) and topics[0] in ("doublenine", "seniorcard")
     topics = set(topics)
     here = [r for r in rows if r["scope"] == county]
     exact = [r for r in here if any(re.search(end, r["id"]) and wanted & topics for end, wanted in LOCAL)]
+    if not results and not exact:
+        return results
     near = [] if county == COUNTIES[0] else [r for r in here if
         r["type"] == "窗口" and "社福中心" not in r["group"]
         or "懷孕育兒" in r["group"] and {"birth", "baby"} & topics
@@ -107,7 +112,7 @@ def nearby(results, rows, county, topics):
                if any(re.search(end, r["id"]) for r in exact)}
     rest = [r for r in results if r["id"] not in covered]
     ordered = []
-    for r in (rest[:1] if rest[:1] == results[:1] else []) + exact + near + rest:
+    for r in (rest[:1] if rest[:1] == results[:1] and not (exact and local_first) else []) + exact + near + rest:
         if r not in ordered:
             ordered.append(r)
     return ordered
@@ -202,8 +207,12 @@ def run(data, model, now=None):
     if not isinstance(pending, str):
         raise ValueError("invalid question")
     update(facts, pending if pending in QUESTIONS else "", text)
-    topics = [x for x in previous[:12] if isinstance(x,str) and x in CHOICES]
-    explicit = [k for k, terms in TAGS.items() if any(w in text for w in terms.split())]
+    # 說得很具體的困難先看 data/topics.js（與 web/app.js 共用）。
+    rules = read("topics.js")
+    known = set(CHOICES) | {i for _, ids in rules for i in ids.split()}
+    topics = [x for x in previous[:12] if isinstance(x,str) and x in known]
+    explicit = [i for pattern, ids in rules if re.search(pattern, text) for i in ids.split()]
+    explicit += [k for k, terms in TAGS.items() if any(w in text for w in terms.split())]
     if facts.get("age") == "yes":
         explicit.insert(0, "baby")
     if "低收" in text and "中低收" in text:

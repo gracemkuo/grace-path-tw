@@ -141,6 +141,11 @@ nav a{padding:12px 6px;min-height:48px;display:inline-flex;align-items:center}
 .resource-card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--rust);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}
 .resource-card h3{margin-top:4px}
 .resource-card>.quick-ask{margin:8px 0 4px}
+.reply .lead:first-of-type{margin:10px 0 14px;border:1px solid var(--line);border-left:5px solid var(--rust);box-shadow:none}
+.lead h3{margin:0;font-size:1.375rem}
+.lead>p{margin:10px 0}
+.lead>details{margin:8px 0 0}
+.messages .area{margin:0}
 .resource-card>.quick-ask+small{display:block}
 .resource-card>.quick-ask .call-guide{margin:6px 0 10px}
 .note.danger{background:var(--danger-bg);border:1px solid var(--danger);color:#5f1a10}

@@ -46,7 +46,9 @@ function presentAnswer(text,answer){
   const matches=toolset.search(answer.ids)
   suggestion=answer.checklists
   const f=conversation.facts
-  let response=matches.length?'可以先了解'+matches.slice(0,3).map(r=>r.name).join('、')+'。這些是詢問方向，資格由受理單位確認。':'目前找不到可確認的方案。你可以撥 1957 詢問，或請真人一起找。'
+  // 沒有要再問的問題時，直接列出最相關的服務和電話。
+  const first=!answer.question&&matches[0]||null,more=matches.filter(r=>r!==first)
+  let response=first?'':matches.length?'可以先了解'+matches.slice(0,3).map(r=>r.name).join('、')+'。這些是詢問方向，資格由受理單位確認。':'目前找不到可確認的方案。你可以撥 1957 詢問，或請真人一起找。'
   if(f.job==='no'&&suggestion.work)response+=' 拿不到離職證明時，先問公立就業服務機構能否經同意改用書面說明。'
   if(f.relative==='yes')response+=' 如果聯絡親人不安全，先請社工或公所協助，詢問能否查調。'
   if(f.registration==='no')response+=' 戶籍在其他縣市，請先確認戶籍地的受理窗口。'
@@ -56,9 +58,9 @@ function presentAnswer(text,answer){
    rows.map(item=>'<li>'+E(item.label.split('｜')[0])+(item.blocked?'（需要協助）':'')+'</li>').join('')+'</ul>'+
    B('加入我的申請',"acceptPlan('"+id+"')",'primary')+' <a target="_blank" rel="noreferrer" href="'+pick(id).url+'">核對來源 ↗</a></article>').join('')
   for(let i=0;i<ctx.length;i++)if(ctx[i].includes('<!--actions-->'))ctx[i]=ctx[i].includes('小路整理的文件清單')?'':ctx[i].split('<!--actions-->')[0]+'</div>'
-  ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response)+'<!--actions-->'+prompt+(['place','county'].includes(answer.state.pending)?'':suggestionsFor(matches))+' '+A('找真人','human')+'</div>')
+  ctx.push('<div class="user">'+E(text)+'</div>','<div class="reply">'+E(response.trim())+(first?lead(first,false):'')+'<!--actions-->'+prompt+(['place','county'].includes(answer.state.pending)?'':suggestionsFor(matches))+' '+A('找真人','human')+'</div>')
   if(check)ctx.push('<div class="reply"><h2>小路整理的文件清單</h2><!--actions-->'+check+'</div>')
-  if(matches.length)ctx.push('<details><summary>查看 '+matches.length+' 項資源和資料來源</summary>'+matches.map(card).join('')+'</details>')
+  if(more.length)ctx.push('<details><summary>查看'+(first?'其他 ':' ')+more.length+' 項資源和資料來源</summary>'+more.map(card).join('')+'</details>')
   ctx.push('<small>'+(answer.mode==='model'?'本機 AI':'本機規則備援')+' · 未送件</small>')
   render()
   const all=document.querySelectorAll('.user')

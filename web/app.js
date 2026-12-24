@@ -34,21 +34,22 @@ function render(){
  window.scrollTo(0,y)
  if(fid){const el=$(fid);if(el&&el.focus){el.focus({preventScroll:true});if(sel&&el.setSelectionRange)try{el.setSelectionRange(sel[0],sel[1])}catch{}}}
 }
+// 說得很具體的困難先看 data/topics.js（與 services/agent/loop.py 共用），再用下面較籠統的規則補充。
 const toolset={classify(s){
- let hits=[];for(let [r,k] of [[/詐騙|被騙|騙走|騙錢/,'fraud legal'],[/火災|火燒|燒掉|失火|淹水|颱風|地震|受災|天災/,'disaster urgent'],[/戒酒|酒癮|酗酒|喝酒/,'alcohol'],[/假牙|牙齒|看牙|缺牙|植牙/,'dent dentnat'],[/更生|出獄|出監|坐牢|服刑/,'aftercare'],[/街友|遊民|無家|流浪/,'homeless streetnat'],[/呼吸器|氧氣|抽痰|維生器材/,'powernat aid'],[/罕病|罕見/,'rare tfrdaid'],[/復康|(?<!直)接送|(?:坐車|交通).*(?:看病|看醫|醫院)|(?:看病|看醫|醫院).*(?:坐車|交通)/,'fukang ltcride'],[/尿布|奶粉|食物銀行|物資/,'food ccra help'],[/電費|水費|瓦斯|[停斷][水電]/,'urgent tzuchi help'],[/急難|救急|慈善|基金會/,'urgent tzuchi pxaid redcross privlist'],[/助聽器|輔具|輪椅/,'aid discard'],[/學貸|就學貸款/,'loan'],[/失智|走丟|走失/,'dementia care'],[/發展遲緩|早療|早期療育/,'earlytpe childhealth'],[/移工|欠薪|(?:沒|不)(?:有)?(?:給|發|付)(?:我)?(?:薪|工資)/,'labor wage'],[/房租|租金|房東|租屋/,'rent rentmgr'],[/懷孕|孕婦|生產|產檢|生育|坐月子|(?:生|剛生|要生)(?:了)?(?:小孩|孩子|寶寶|小朋友)/,'birth prenatal preg'],[/喪葬|過世|往生|火化|骨灰/,'funeralnat funerallow cremfree survivor laborsurvivor'],[/職災|工傷|上班受傷/,'injury'],[/健保費|欠健保/,'nhihelp'],[/憂鬱|失眠|心情|睡不著|睡不好|吃不下|焦慮|壓力(?:好|很|太)?大/,'calm talk15'],[/原住民/,'indigpension indigedu'],[/榮民/,'vet'],[/老農|農民|漁民/,'farmer farmins'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒有?錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/看護|住院|開刀/,'nurse'],[/長輩|長照|失能|照顧|老人|中風|臥床|看護/,'care carer elder oldpension ltcpay'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health nanshan tzuchi'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外配|陸配|外籍(?!看護|移工|勞工)/,'foreign imm immedu']])if(r.test(s))hits.push(...k.split(' '));return hits},
+ let hits=topicRules.filter(([r])=>new RegExp(r).test(s)).flatMap(([,k])=>k.split(' '));for(let [r,k] of [[/詐騙|被騙|騙走|騙錢/,'fraud legal'],[/火災|火燒|燒掉|失火|淹水|颱風|地震|受災|天災/,'disaster urgent'],[/戒酒|酒癮|酗酒|喝酒/,'alcohol'],[/假牙|牙齒|看牙|缺牙|植牙/,'dent dentnat'],[/更生|出獄|出監|坐牢|服刑/,'aftercare'],[/街友|遊民|無家|流浪/,'homeless streetnat'],[/呼吸器|氧氣|抽痰|維生器材/,'powernat aid'],[/罕病|罕見/,'rare tfrdaid'],[/復康|(?<!直)接送|(?:坐車|交通).*(?:看病|看醫|醫院)|(?:看病|看醫|醫院).*(?:坐車|交通)/,'fukang ltcride'],[/尿布|奶粉|食物銀行|物資/,'food ccra help'],[/電費|水費|瓦斯|[停斷][水電]/,'urgent tzuchi help'],[/急難|救急|慈善|基金會/,'urgent tzuchi pxaid redcross privlist'],[/助聽器|輔具|輪椅/,'aid discard'],[/學貸|就學貸款/,'loan'],[/失智|走丟|走失/,'dementia care'],[/發展遲緩|早療|早期療育/,'earlytpe childhealth'],[/移工|欠薪|(?:沒|不)(?:有)?(?:給|發|付)(?:我)?(?:薪(?!資?證明|資單)|工資)/,'labor wage'],[/房租|租金|房東|租屋/,'rent rentmgr'],[/懷孕|孕婦|生產|產檢|生育|坐月子|(?:生|剛生|要生)(?:了)?(?:小孩|孩子|寶寶|小朋友)/,'birth prenatal preg'],[/喪葬|過世|往生|火化|骨灰/,'funeralnat funerallow cremfree survivor laborsurvivor'],[/職災|工傷|上班受傷/,'injury'],[/健保費|欠健保/,'nhihelp'],[/憂鬱|失眠|心情|睡不著|睡不好|吃不下|焦慮|壓力(?:好|很|太)?大/,'calm talk15'],[/原住民/,'indigpension indigedu'],[/榮民/,'vet'],[/老農|農民|漁民/,'farmer farmins'],[/失業|沒工作|裁員|資遣|離職|找工作/,'work job'],[/低收|生活費|零工|沒有?錢|經濟|收入|薪水|不夠用|繳不出|扶養/,'low mid'],[/學費|上學/,'school'],[/寶寶|嬰兒|未滿兩歲|一歲|育兒/,'baby'],[/小孩|孩子|育兒|小朋友|兒子|女兒/,'child ccf'],[/單親|離婚|一個人帶/,'family'],[/看護|住院|開刀/,'nurse'],[/長輩|長照|失能|照顧|老人|中風|臥床|看護/,'care carer elder oldpension ltcpay'],[/醫藥|生病|看醫|醫療|住院|手術|看病/,'health nanshan tzuchi'],[/障礙|身障/,'disabled'],[/高利貸|債|欠錢|法律|駁回|追繳/,'legal'],[/拿不到|失聯|補件|證明/,'low'],[/新住民|外配|陸配|外籍(?!看護|移工|勞工)/,'foreign imm immedu']])if(r.test(s))hits.push(...k.split(' '));return hits},
  // 上面的規則都沒對到時，用資源清單自己的關鍵詞找。太籠統的詞不算。
  lookup(s){const t=s.replaceAll('台','臺'),vague=/^(補助|津貼|福利|申請|經濟|證明|補件|家庭|諮詢|協助|政府|服務|免費|臺北.?|費用|生活|照顧)$/
   return resources.map(r=>[r.id,r.tags.split(' ').filter(w=>w.length>1&&!vague.test(w)&&t.includes(w)).join('').length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0])},
- search(ids){const ok=r=>r&&!(!['未確認','臺北市'].includes(area)&&r.scope==='臺北市')&&!expired(r);return [...new Set(ids.map(id=>ok(pick(id))?id:fallback[id]))].map(pick).filter(ok)},
+ search(ids){const ok=r=>r&&(area==='未確認'||r.scope==='全臺'||r.scope===area)&&!expired(r);return [...new Set(ids.map(id=>ok(pick(id))?id:fallback[id]))].map(pick).filter(ok)},
  // 知道縣市後，補上當地窗口、生育與長者項目，以及和主題相符的實物銀行、輔具、看護、喪葬項目。
  // 規則和 services/agent/loop.py 的 nearby 相同。當地有看護或喪葬規定時，不再列全國的概略說明。
- nearby(rr,ids){if(!counties.includes(area)||!rr.length)return rr
+ nearby(rr,ids){if(!counties.includes(area))return rr
  const has=xs=>xs.some(x=>ids.includes(x)),here=resources.filter(r=>r.scope===area&&!expired(r)),
  exact=here.filter(r=>localTopics.some(([end,xs])=>end.test(r.id)&&has(xs))),
- near=area==='臺北市'?[]:here.filter(r=>r.type==='窗口'&&!r.group.includes('社福中心')||r.group.includes('懷孕育兒')&&has(['birth','baby'])||r.group.includes('長者')&&has(['elder','care'])),
+ near=!rr.length&&!exact.length?[]:area==='臺北市'?[]:here.filter(r=>r.type==='窗口'&&!r.group.includes('社福中心')||r.group.includes('懷孕育兒')&&has(['birth','baby'])||r.group.includes('長者')&&has(['elder','care'])),
  rest=rr.filter(r=>!(r.id==='nursenat'&&exact.some(x=>/nurse(65)?$/.test(x.id))||r.id==='funerallaw'&&exact.some(x=>x.id.endsWith('funeral'))))
- return [...new Set([...(rest[0]===rr[0]?[rr[0]]:[]),...exact,...near,...rest])]}}
-const localTopics=[[/food$/,['food']],[/aidctr$/,['aid','disabled']],[/nurse(65)?$/,['nurse']],[/funeral$/,['funeralnat']],[/ask$/,['nurse','funeralnat']]]
+ return [...new Set([...(rr.length&&rest[0]===rr[0]&&!(exact.length&&['doublenine','seniorcard'].includes(ids[0]))?[rr[0]]:[]),...exact,...near,...rest])]}}
+const localTopics=[[/food$/,['food']],[/aidctr$/,['aid','disabled']],[/nurse(65)?$/,['nurse']],[/funeral$/,['funeralnat']],[/ask$/,['nurse','funeralnat']],[/(gold|old)$/,['doublenine']],[/card$/,['seniorcard']]]
 // 臺北市項目不適用，或項目已截止時，依 data/fallback.js 改列全國或新年度的項目。
 // 使用者說到行政區時，只列那一區的社福中心。各縣市有同名的區，所以外縣市要先知道縣市。
 const centerIn=s=>{const t=s.replaceAll('台','臺');return resources.find(r=>r.id.startsWith('ctr')&&!(counties.includes(area)&&area!=='臺北市')&&t.includes(r.name.slice(0,2))||
@@ -79,8 +80,8 @@ async function ask(s){
  if(age){facts.age=age[1];if(['0','1','一'].includes(facts.age))ids.unshift('baby')}
  if(/不想回答|跳過/.test(s)){facts[turn]='skip'}
  else if(/離職證明/.test(s)||turn==='job'&&/^(有|沒有|還沒|拿不到)$/.test(s)){facts.job=negative||/還沒/.test(s)?'no':'yes';ids.unshift('work');if(!/低收/.test(s))ids=ids.filter(x=>x!=='low')}
- if(/沒錢吃|食物|餐費|吃飯/.test(s))ids.unshift('help','food')
- if(/未核准|不予核定/.test(s))ids.unshift('legal')
+ if(/沒錢吃|食物(?!銀行)|(?<!午)餐費|吃飯/.test(s))ids.unshift('help','food')
+ if(/未核准|不予核定|法律|律師|告我|被告|提告|官司|訴訟/.test(s))ids.unshift('legal')
  }
  if(model&&!risk&&!urgent&&!doc){$('wait').textContent=' 正在本機分析…';try{ids.push(...await post('classify',s));used=true}catch{}}
  if(tick!==version||page!=='home')return
@@ -88,7 +89,7 @@ async function ask(s){
  const district=centerIn(s)
  if(district)ids.unshift(district.id)
  topics=[...new Set([...ids,...topics])]
- let rr=toolset.nearby(toolset.search(topics),topics),out=''
+ let rr=toolset.nearby(toolset.search(topics),topics),out='',first=null
  if(selfharm)out='<div class="note danger">謝謝你願意說出來。你的安全比任何申請都重要。現在就可以撥 <a href="tel:1925">1925</a> 安心專線，24 小時免付費，有人會聽你說，也可以撥生命線 <a href="tel:1995">1995</a>。如果已經受傷，或怕自己會馬上做出傷害自己的事，請撥 <a href="tel:119">119</a> 或 <a href="tel:110">110</a>，並請身邊的人陪著你。</div>'
  if(danger)out+='<div class="note danger">請先到安全處。有立即危險請撥 <a href="tel:110">110</a> 或 <a href="tel:119">119</a>，保護求助可撥 <a href="tel:113">113</a>。不必等線上回覆。</div>'
  if(urgent)out+=urgentNote()+B('查社福中心','findCenters()')
@@ -98,29 +99,42 @@ async function ask(s){
  const stale=!rr.length&&!risk&&!urgent?[...new Set(topics)].map(pick).filter(r=>r&&!(!['未確認','臺北市'].includes(area)&&r.scope==='臺北市')&&expired(r)):[]
  if(!risk&&!urgent){
  turn=area==='未確認'&&!facts.place?'place':area==='其他縣市'&&!facts.county?'county':topics.includes('work')&&!facts.job?'job':topics.includes('child')&&!facts.age?'age':'next'
- const follow={place:'你目前住在哪個縣市？',county:'戶籍在哪個縣市？各地加碼多半看戶籍。',job:'離職時，公司有給你離職證明嗎？',age:'孩子目前幾歲？',next:'可以先核對文件，或請真人協助判斷。'}[turn]
+ const follow={place:'你目前住在哪個縣市？',county:'戶籍在哪個縣市？各地加碼多半看戶籍。',job:'離職時，公司有給你離職證明嗎？',age:'孩子目前幾歲？'}[turn]
+ // 問完了，或只找到一項時，直接列出最相關的服務和電話，不用再點開。看公文時不猜是哪一項。
+ const asking=['place','county'].includes(turn),toPrepare=rr.filter(canPrepare),solo=toPrepare.length===1&&toPrepare[0]===rr[0]
+ first=!doc&&rr.length&&(turn==='next'||rr.length===1)?rr[0]:null
  if(facts.job==='no'&&rr.some(r=>r.id==='work'))out+='<p>拿不到離職證明時，可以問公立就業服務機構，能否經同意改以書面說明原因。</p>'+B('加入失業給付清單',"selectPlan('work')")
- if(rr.length)out+='<p>依照你提到的情況，可以先問 '+[...new Set(rr.slice(0,3).map(r=>r.name))].join('、')+'。符不符合，由承辦單位確認。</p>'
- out+=rr.length?(turn==='next'?'<p>'+follow+'</p>':'<h3>'+follow+'</h3>'):'<p>'+(doc?'先看看信上有沒有期限。':stale.length?'有找到相關資料，但還沒重新核對。請先打電話確認，再準備文件。':'我還不確定該找哪一種協助。可以說說目前最急的困難，或撥 1957 詢問（每天 8 時到 22 時）。')+'</p>'
+ if(first)out+=lead(first,!asking&&solo)
+ else if(rr.length)out+='<p>依照你提到的情況，可以先問 '+[...new Set(rr.slice(0,3).map(r=>r.name))].join('、')+'。符不符合，由承辦單位確認。</p>'
+ out+=rr.length?(follow?'<h3>'+follow+'</h3>':''):'<p>'+(doc?'先看看信上有沒有期限。':stale.length?'有找到相關資料，但還沒重新核對。請先打電話確認，再準備文件。':'我還不確定該找哪一種協助。可以說說目前最急的困難，也可以打 1957，請專人幫你找（每天 8 時到 22 時）。')+'</p>'+(doc||stale.length?'':'<a class="btn primary" href="tel:1957">撥打 1957</a>')
  // 先問問題，再給選項，最後才是跳過。
  if(turn==='place')out+=B('住臺北市',"ask('我住臺北市')")+B('其他縣市',"ask('其他縣市')")
  else if(turn==='county')out+=counties.slice(1).map(c=>B(c,"ask('我住"+c+"')")).join('')
  else if(turn==='job'&&rr.length)out+=B('有',"ask('有')")+B('沒有',"ask('沒有')")
  if(turn!=='next'&&rr.length)out+=B('跳過',"ask('跳過')",'skip')
- if(!['place','county'].includes(turn))out+='<p><small>目前地區　'+area+'</small></p>'
  ctx=ctx.map(line=>line.replace(/<!--choices-->.*?<!--endchoices-->/gs,''))
  // 縣市會影響能申請的項目，問完縣市才請人勾選。
- if(!['place','county'].includes(turn))out+='<!--choices-->'+suggestionsFor(rr)+'<!--endchoices-->'
+ if(!asking)out+='<!--choices-->'+(first&&solo?'':suggestionsFor(rr))+'<!--endchoices--><p class="area"><small>地區：'+(area==='未確認'?'還沒選':area)+'</small></p>'
  }
  ctx.push('<div class="user">'+E(s)+'</div><div class="reply">'+out+' '+A('找真人','human')+'</div>')
- if(!risk&&rr.length)ctx.push('<details><summary>可能相關的服務（'+rr.length+'）</summary>'+rr.slice(0,4).map(card).join('')+(rr.length>4?'<details><summary>更多方向</summary>'+rr.slice(4).map(card).join('')+'</details>':'')+'</details>')
+ const more=rr.filter(r=>r!==first)
+ if(!risk&&more.length)ctx.push('<details><summary>'+(first?'其他':'')+'可能相關的服務（'+more.length+'）</summary>'+more.slice(0,4).map(card).join('')+(more.length>4?'<details><summary>更多方向</summary>'+more.slice(4).map(card).join('')+'</details>':'')+'</details>')
  if(stale.length)ctx.push(stale.slice(0,4).map(card).join(''))
  ctx.push('<small>'+(used?'本機模型與規則':'本機規則')+'　已比對來源清單，沒有替你送件。</small>')
  render();document.querySelectorAll('.user')[document.querySelectorAll('.user').length-1].scrollIntoView()
 }
+const upcoming=r=>r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':''
+const prepareButton=r=>B(plans[r.id]?'查看我的申請':'加入我的申請',"selectPlan('"+r.id+"')")
+const sourceNote=r=>'<small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small>'
+// 小路回覆裡最相關的一項：先看到名稱、怎麼問和電話，其餘收在詳細說明。
+function lead(r,prepare){
+ return '<p>'+(r.phone?'可以先打這支電話問。':'可以先了解這一項。')+'符不符合，由承辦單位確認。</p><article class="resource-card lead"><h3>'+r.name+'</h3><small>'+r.provider+' ／ '+r.scope+'</small><p>'+upcoming(r)+r.amount+'<br>'+r.action+'</p>'+
+ (r.phone?'<a class="btn primary" href="tel:'+r.phone+'">撥打 '+r.phone+'</a>':'<a class="btn primary" target="_blank" rel="noreferrer" href="'+r.url+'">看官方說明 ↗</a>')+(prepare?prepareButton(r):'')+
+ '<details><summary>看詳細說明</summary><p><b>誰可以問</b>　'+r.who+'</p>'+quickAsk(r)+sourceNote(r)+'</details></article>'
+}
 function card(r){
  const old=expired(r),ended=r.until&&Date.now()>Date.parse(r.until)
- return '<article class="resource-card"><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?(ended?'<b>這一期已經截止。</b>可以問下一期什麼時候開放。':'<b>請先確認。</b>這筆資料還沒重新核對，內容可能有變。')+(r.phone?'可以先打電話問，或看原始頁面。':'請先看原始頁面，或撥 <a href="tel:1957">1957</a> 詢問。'):(r.start&&Date.now()<Date.parse(r.start)?'<b>尚未開始，'+r.start.slice(0,16).replace('T',' ')+' 起。</b><br>':'')+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(canPrepare(r)&&!old?B(plans[r.id]?'查看我的申請':'加入我的申請',"selectPlan('"+r.id+"')"):'')+quickAsk(r)+'<small><a target="_blank" rel="noreferrer" href="'+r.url+'">查看來源 ↗</a>　查閱 '+r.checked+(r.until?'　到期 '+r.until.slice(0,16).replace('T',' '):'')+'<br>'+(r.level==='F'?'已核對來源頁內容，仍以受理單位審核為準。':'重點摘自來源簡介，申請前請再核對金額與條件。')+'</small></article>'
+ return '<article class="resource-card"><small>'+r.scope+' ／ '+r.provider+' ／ '+r.type+'</small><h3>'+r.name+'</h3><p>'+(old?(ended?'<b>這一期已經截止。</b>可以問下一期什麼時候開放。':'<b>請先確認。</b>這筆資料還沒重新核對，內容可能有變。')+(r.phone?'可以先打電話問，或看原始頁面。':'請先看原始頁面，或撥 <a href="tel:1957">1957</a> 詢問。'):upcoming(r)+'<b>誰可以問</b>　'+r.who+'<br><b>金額或內容</b>　'+r.amount+'<br><b>下一步</b>　'+r.action)+'</p>'+(r.phone?'<a class="btn primary" href="tel:'+r.phone+'">'+r.phone+'</a>':'')+(canPrepare(r)&&!old?prepareButton(r):'')+quickAsk(r)+sourceNote(r)+'</article>'
 }
 function find(){return '<h1>找福利與服務</h1><p>先選縣市和需要，會比較好找。</p><div id="tools"><label>縣市<select id="find-scope" onchange="scope=this.value;chosen=\'\';filterList()">'+options(['全部地區','僅全臺',...counties],scope)+'</select></label><label>對象或需要<select id="find-group" onchange="pickGroup(this.value)">'+options(groups,group)+'</select></label><label>類型<select id="find-kind" onchange="kind=this.value;filterList()">'+options(['全部類型','政府','專線','民間','窗口','索引'],kind)+'</select></label></div><input value="'+E(q)+'" id="keyword" placeholder="也可以輸入關鍵字，例如：租屋、輪椅" aria-label="用關鍵字搜尋" oninput="q=this.value;filterList()"><div id="matches"></div><p><small>收錄 '+resources.length+' 筆，不是全部福利。選了縣市，會先列當地項目，再列全臺項目。沒看到的加碼，請問戶籍地公所或 1957。免費諮詢另有標示，其他電話費及服務條件請洽各單位。</small></p>'}
 const groups=['全部對象','長者','兒童少年','懷孕育兒','學生','身心障礙','低收急難','工作失業','醫療健康','長照照顧','租屋居住','單親家庭','心理支持','受害保護','原住民','新住民','榮民','農漁民','稅務','一般民眾','社福中心']
@@ -226,18 +240,18 @@ function readNoticeText(){
  noticeRead=true;parseNotice()
  $('analysis').focus({preventScroll:true});$('analysis').scrollIntoView({block:'start'})
 }
-function showNoticeResult({bad,ok,warned,names,needed,dates,due,contact}){
- const question=bad?topicsOnPaper.denied[2]:ok?'我收到補件通知。'+(names.length?'信上提到「'+names.join('、')+'」，請問哪些要交？':'請問要補哪些文件？')+'最晚哪一天交？可以怎麼送？':topicsOnPaper.other[2]
- $('analysis').innerHTML='<h2>接下來怎麼做？</h2><p>'+(bad?'這可能是未通過或要求返還的通知。請保留原件、記下收到的日期，儘快向承辦人或法扶確認原因和救濟期限。':ok?'可能要補交資料。先向承辦人確認要交哪些、各幾份。':'只看這段還無法安全判讀，先打電話問清楚，不要急著交文件。')+'</p>'+
+function showNoticeResult({bad,ok,warned,payback,names,needed,dates,due,contact}){
+ const question=payback?'我收到要求繳回款項的通知。請問為什麼要繳回、金額怎麼算？最晚哪一天繳？一次繳不出來，可以分期嗎？如果我不同意，要怎麼辦？':bad?topicsOnPaper.denied[2]:ok?'我收到補件通知。'+(names.length?'信上提到「'+names.join('、')+'」，請問哪些要交？':'請問要補哪些文件？')+'最晚哪一天交？可以怎麼送？':topicsOnPaper.other[2]
+ $('analysis').innerHTML='<h2>接下來怎麼做？</h2><p>'+(payback?'這封信可能要求你繳回款項。先別急著付錢，請打給承辦人確認原因、金額和期限，也可以問能不能分期。電話請用機關官網上的號碼，避免遇到詐騙。':bad?'這可能是未通過或要求返還的通知。請保留原件、記下收到的日期，儘快向承辦人或法扶確認原因和救濟期限。':ok?'可能要補交資料。先向承辦人確認要交哪些、各幾份。':'只看這段還無法安全判讀，先打電話問清楚，不要急著交文件。')+'</p>'+
  (warned&&!bad?'<div class="note"><b>要留意期限</b>\n信上提到，逾期沒有補，申請可能不會被受理。來不及的話，請在期限前先打給承辦人。</div>':'')+
  (fromPhoto?'<div class="note">'+(uncertainScan?'照片有些模糊，請重新拍攝或對照原文。':'這是照片辨識結果，可能讀錯字。請對照原件，並向承辦人確認。')+'</div>':'')+
- '<div class="notice-facts"><h3>可能要補什麼？</h3>'+(needed.length?'<ul>'+needed.map(n=>'<li>'+E(n)+'</li>').join('')+'</ul>':'<p>沒有把握，請先詢問承辦人。</p>')+
- '<h3>可能的補件期限</h3><p>'+(due?E(due)+(/內$/.test(due)?'（請確認從哪天起算）':'（請對照原件）'):'無法確定，請儘快向承辦人確認。')+'</p></div>'+
+ '<div class="notice-facts">'+(payback&&!needed.length?'':'<h3>可能要補什麼？</h3>')+(payback&&!needed.length?'':needed.length?'<ul>'+needed.map(n=>'<li>'+E(n)+'</li>').join('')+'</ul>':'<p>沒有把握，請先詢問承辦人。</p>')+
+ '<h3>可能的'+(payback?'繳回':'補件')+'期限</h3><p>'+(due?E(due)+(/內$/.test(due)?'（請確認從哪天起算）':'（請對照原件）'):'無法確定，請儘快向承辦人確認。')+'</p></div>'+
  (names.length!==needed.length?'<p>信裡提到的文件（未必都要交）　'+E(names.join('、'))+'</p>':'')+
  (dates.some(d=>d!==due)?'<p>其他日期線索　'+E(dates.filter(d=>d!==due).join('、'))+'，不一定是截止日。</p>':'')+
  '<p><b>可以找誰</b>　'+E(contact.join('、')||'找信上的承辦人或發文單位')+'</p>'+callGuide('您好，'+question)+
  '<details class="bundle"><summary>把這件事加到「我的申請」</summary><p>選擇這封信是問哪一項申請，再確認要做的事。請不要填個資。</p>'+picker()+
- '<label>要做的事<textarea maxlength="500" id="newtask">'+E(preview)+'</textarea></label>'+B('確認加入待辦','addNoticeTask()','primary')+'</details>'+(bad?card(pick('legal')):'')
+ '<label>要做的事<textarea maxlength="500" id="newtask">'+E(preview)+'</textarea></label>'+B('確認加入待辦','addNoticeTask()','primary')+'</details>'+(bad||payback?card(pick('legal')):'')
 }
 function addNoticeTask(){
  const text=$('newtask').value.trim()
@@ -354,6 +368,10 @@ function noticeFacts(text){
  const clauses=part=>part.split(/[，,]/)
  const parts=x.split(/[。；;！？]/)
  const ok=!bad&&!uncertainScan&&parts.some(part=>clauses(part).some(asks))
+ // 要求繳回款項。「如有溢領，應繳回」只是提醒，不算。
+ const paying=clause=>/溢領|追繳|(?:款|元|補助|津貼).{0,15}(?:繳回|返還|繳還)/.test(clause)&&!neg.test(clause)
+ const asksBack=part=>{const list=clauses(part),i=list.findIndex(paying);return i>=0&&!/如(?!下)|若|倘|日後|嗣後/.test(list.slice(0,i+1).join(''))&&/繳回|返還|繳還|追繳/.test(list.slice(i).join(''))}
+ const payback=!uncertainScan&&parts.some(asksBack)
  const docs=/薪資證明|薪資單|收入證明|所得清單|財產清單|戶口名簿|戶籍謄本|離職證明(?:書)?|身[分份]證(?:明)?|租賃契約(?:書)?|租約|學生證|存摺(?:封面)?|診斷證明(?:書)?|醫療收據|醫療費用收據|在學證明|申請表|委託書|身心障礙證明|繳費證明|工作證明|切結書|出生證明(?:書)?/g
  const dates=[],due=[],names=[],needed=[]
  let listing=false
@@ -373,7 +391,7 @@ function noticeFacts(text){
   for(const hit of part.matchAll(datePattern)){
    const date=hit[0],before=part.slice(0,hit.index),after=part.slice(hit.index+date.length)
    dates.push(date)
-   if(ok&&(wanted||/期限|截止/.test(part))&&!/(發文日期|核定日期|申請日期|出生日期)[:：]?$/.test(before)&&
+   if((ok&&(wanted||/期限|截止/.test(part))||payback&&/繳回|返還|繳還|追繳/.test(part)&&!/訴願|不服/.test(part.slice(0,hit.index)))&&!/(發文日期|核定日期|申請日期|出生日期)[:：]?$/.test(before)&&
       (/內$/.test(date)||/^(?:以前|前|為止|止)/.test(after)||/(補件期限|補正期限|截止日期|期限至|最遲於)[:：]?$/.test(before)))due.push(date)
   }
  }
@@ -383,12 +401,12 @@ function noticeFacts(text){
   const parts=d.match(/\d+/g).map(Number),day=parts.pop(),month=parts.pop()
   return month>=1&&month<=12&&day>=1&&day<=[31,29,31,30,31,30,31,31,30,31,30,31][month-1]
  })
- return {bad,ok,warned,names:unique(names),needed:unique(needed),dates:unique(dates),due:candidates.length===1&&unique(due).length===1?candidates[0]:'',
+ return {bad,ok,warned,payback,names:unique(names),needed:unique(needed),dates:unique(dates),due:candidates.length===1&&unique(due).length===1?candidates[0]:'',
  contact:x.match(/(?:承辦人|聯絡人|電話|聯絡方式).{1,28}?(?=。|，|$)/g)||[]}
 }
 function parseNotice(){
  const result=noticeFacts(letter)
- preview=result.needed.length?'向承辦人核對補件項目、期限及送件方式：'+result.needed.join('、'):'向原承辦人確認通知內容及期限'
+ preview=result.payback?'向承辦人確認繳回原因、金額、期限，以及能不能分期':result.needed.length?'向承辦人核對補件項目、期限及送件方式：'+result.needed.join('、'):'向原承辦人確認通知內容及期限'
  showNoticeResult(result)
 }
 function handoff(desk){let t=ticket(),top='<h1>'+(desk?'公益顧問工作台':'找真人公益顧問')+'</h1><div class="note">本機演練，沒有外部人員在線。請用同一瀏覽器開兩個分頁扮演雙方。交接文字會留在此瀏覽器，試用後請清除。'+(desk?'':'<br><a target="_blank" href="#desk">開啟顧問工作台 ↗</a>')+'</div>'
