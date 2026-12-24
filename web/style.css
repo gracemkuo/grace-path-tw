@@ -7,7 +7,8 @@ header,.layout{width:min(1120px,92%);margin:auto}
 header,nav,.sendrow,.chathead,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
 header{padding:21px 0;border-bottom:1px solid var(--line)}
 a{color:var(--rust);text-underline-offset:4px}
-.brand{font:bold 29px var(--serif);letter-spacing:3px}
+.brand{font:bold 29px var(--serif);letter-spacing:3px;line-height:1.2;flex:none;white-space:nowrap}
+.brand span{display:block;font:15px/1.4 Georgia,serif;letter-spacing:2.6px;color:var(--muted)}
 header a{text-decoration:none}
 .phone{border:1px solid #c47d59;border-radius:25px;padding:7px 15px;font-size:15px}
 nav{gap:clamp(10px,2vw,29px)}
@@ -127,7 +128,7 @@ html.large nav a{font-size:18px}
 small,footer,#wait{font-size:14px}
 button,.btn,.phone{min-height:48px}
 nav a{padding:12px 6px;min-height:48px;display:inline-flex;align-items:center}
-.brand{display:inline-flex;align-items:center;gap:10px}
+.brand{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0}
 .brand img{width:40px;height:40px;flex:none}
 #large-toggle{margin-left:auto}
 .resource-card{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--rust);border-radius:var(--radius);padding:18px;margin:14px 0;box-shadow:var(--shadow)}

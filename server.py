@@ -38,18 +38,20 @@ class Handler(BaseHTTPRequestHandler):
   if name=='config':return self.send(json.dumps({'model':bool(setting('MODEL')), 'agent': engine.available}).encode())
   if name not in PUBLIC:return self.send_error(404)
   self.send(PUBLIC[name].read_bytes(),TYPES[name.split('.')[-1]])
+ def reject(self,status,limit):
+  # Drain only bounded requests so Windows can deliver the error before closing.
+  size=self.headers.get('Content-Length','')
+  if len(size)<=6 and size.isdecimal() and int(size)<=limit:
+   self.connection.settimeout(1)
+   try:self.rfile.read(int(size))
+   except OSError:pass
+  return self.send_error(status)
  def do_POST(self):
   if self.headers.get('Host')!=host or self.headers.get('Origin')!='http://'+host or self.headers.get('X-Grace-Path')!='1':
-   # Drain small rejected requests so Windows doesn't reset the socket before the 403 arrives.
-   size=self.headers.get('Content-Length','')
-   if size.isdecimal() and len(size)<=4 and int(size)<=4096:
-    self.connection.settimeout(1)
-    try:self.rfile.read(int(size))
-    except OSError:pass
-   return self.send_error(403)
+   return self.reject(403,4096)
   try:n=int(self.headers.get('Content-Length',0))
   except ValueError:return self.send_error(400)
-  if self.path=='/agent' and n>16000:return self.send_error(413)
+  if self.path=='/agent' and n>16000:return self.reject(413,65536)
   if not 0<n<=7000000 or self.path not in ['/ocr','/classify','/agent','/account']:return self.send_error(400)
   began=time.monotonic()
   try:
