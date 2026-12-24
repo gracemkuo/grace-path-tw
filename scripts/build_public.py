@@ -74,6 +74,8 @@ def main() -> None:
     html = html.replace('../data/', 'data/')
     meta = (
         '<meta name="description" content="說出你遇到的困難，陪你找到可以問的福利和下一步。公開試用版。">'
+        # Google Search Console 擁有權驗證，驗證後也要保留
+        '<meta name="google-site-verification" content="XCNuWU7SvyQWe6gZVBYES4Uv4ZBI5cRj9qU6HQ8Rt5Q">'
         '<meta property="og:title" content="恩典有路｜福利申請陪伴（試用版）">'
         '<meta property="og:description" content="說出你遇到的困難，陪你找到可以問的福利和下一步。">'
         '<meta property="og:type" content="website">'
