@@ -31,6 +31,8 @@ TAGS = {
     "calm": "憂鬱 失眠 心情", "indigpension": "原住民", "vet": "榮民",
     "food": "奶粉 尿布 食物銀行 物資", "urgent": "電費 水費 瓦斯 停電 斷電 停水 斷水", "loan": "學貸 就學貸款",
     "aid": "助聽器 輔具 輪椅", "dementia": "失智 走丟 走失",
+    "aftercare": "更生 出獄 出監 坐牢 服刑", "homeless": "街友 遊民 無家 流浪",
+    "powernat": "呼吸器 氧氣 抽痰 維生器材", "fukang": "復康 就醫接送 看病接送 需要接送 交通接送 接送看病 接送就醫",
 }
 CHOICES = {
     "work": "失業", "low": "低收入家庭", "mid": "中低收入戶", "rent": "房租",
@@ -40,13 +42,15 @@ CHOICES = {
     "birth": "懷孕生產", "farmer": "農漁民", "funeralnat": "家人過世", "injury": "職業災害",
     "nhihelp": "健保費", "calm": "情緒困擾", "indigpension": "原住民", "vet": "榮民",
     "food": "食物與日用品", "urgent": "水電費或急難", "loan": "就學貸款", "aid": "輔具", "dementia": "失智",
+    "aftercare": "出獄後協助", "homeless": "街友", "powernat": "醫療器材電費", "fukang": "就醫接送",
 }
 RELATED = {
     "work": ["job", "early", "train"], "child": ["ccf", "childnat"], "care": ["carer", "ltcpay"],
     "elder": ["oldpension", "ltcpay", "dentnat"], "birth": ["prenatal", "preg", "parentleave"],
-    "school": ["k9aid", "hsaid", "uniaid"], "health": ["majorill", "nhihelp"],
+    "school": ["k9aid", "hsaid", "uniaid"], "health": ["nanshan", "tzuchi", "majorill", "nhihelp"],
     "disabled": ["discard", "aid"], "farmer": ["farmins"], "funeralnat": ["survivor", "laborsurvivor"],
     "calm": ["talk15", "talktpe"], "indigpension": ["indigedu", "indigaid"],
+    "food": ["ccra"], "urgent": ["tzuchi", "pxaid", "redcross", "privlist"], "rent": ["rentmgr"], "fukang": ["ltcride"],
 }
 
 

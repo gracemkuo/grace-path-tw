@@ -119,6 +119,7 @@ test('jurisdiction and expiry constrain recommendations',()=>{
 test('every county can be chosen and lists its own items first',()=>{
   const {run,element}=load();
   assert.equal(run('counties.length'),22);
+  for(const [s,id] of [['我剛出獄找不到工作','aftercare'],['爸爸看病需要接送','fukang'],['家裡用呼吸器電費很貴','powernat'],['我繳不出電費','tzuchi'],['住院費付不出來','nanshan'],['沒有奶粉','ccra'],['我租不到房子，房東不租','rentmgr'],['我是街友','streetnat']])assert.ok(run('area="高雄市";toolset.search(toolset.classify('+JSON.stringify(s)+')).map(r=>r.id)').includes(id),s);assert.ok(!run('toolset.classify("房租太貴，請直接送件")').includes('fukang'));run('area="未確認"');
   assert.match(run('find()'),/>連江縣</);
   run("go('find');render();scope='高雄市';pickGroup('懷孕育兒')");
   const html=element('matches').innerHTML;

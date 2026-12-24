@@ -82,7 +82,7 @@ class AgentTests(TestCase):
             r=ask("房租太貴，請直接送件",model=f)
             self.assertEqual("rules",r["mode"])
             self.assertEqual(1,f.call_count)
-            self.assertEqual(["rent"],r["ids"])
+            self.assertEqual(["rent","rentmgr"],r["ids"])
 
     def test_related_and_fallback_ids_exist(self):
         ids={x["id"] for x in agent.read("resources.js")}
@@ -125,7 +125,7 @@ class AgentTests(TestCase):
 
     def test_new_rent_programme_replaces_expired_one(self):
         r=agent.run({"text":"房租太貴"},None,datetime(2027,1,5,tzinfo=agent.TW))
-        self.assertEqual(["rent116"],r["ids"])
+        self.assertEqual(["rent116","rentmgr"],r["ids"])
 
     def test_expired_data_or_changed_source(self):
         d={"text":"我失業了"}
