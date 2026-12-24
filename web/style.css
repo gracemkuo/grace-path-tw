@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{--rust:#96401f;--rust-dark:#7c3318;--ink:#3a2a22;--paper:#fff9ef;--surface:#fffefa;--muted:#5f4636;--line:#e3cdb2;
 --danger:#9c2b1b;--danger-bg:#fdecea;--ok:#2e6b4f;--ok-bg:#e9f4ec;--info:#2f5d6b;--info-bg:#eaf2f4;
---space:8px;--radius:20px;--shadow:0 8px 22px #633a1d14;--serif:"PMingLiU","Songti TC",serif;--sans:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
+--space:8px;--radius:20px;--shadow:0 8px 22px #633a1d14;--serif:"Noto Serif TC","Source Han Serif TC","Songti TC","PMingLiU",serif;--sans:"Noto Sans TC","Source Han Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
 body{margin:0;background:var(--paper);color:var(--ink);font:1.25rem/1.7 var(--sans)}
 header,.layout{width:min(1120px,92%);margin:auto}
 header,nav,.sendrow,.chathead,footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
