@@ -197,7 +197,7 @@ nav a{padding:12px 6px;min-height:48px;display:inline-flex;align-items:center}
 }
 section.page-in{animation:pageIn .18s ease-out}
 @keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.trial{background:#fbe6c8;text-align:center;padding:8px 4%;font-size:1.125rem}
+
 .beliefs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .beliefs>div{background:#fffdf8;border:1px solid var(--line);border-radius:20px;padding:16px 20px}
 .beliefs h3{margin:0 0 6px;color:var(--rust)}
@@ -208,7 +208,7 @@ cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
 #feedback .btn{display:block;text-align:center;margin:10px 0}
 #feedback form{text-align:right}
 #feedback form button{margin:6px 0 0}
-@media(max-width:680px){.beliefs{grid-template-columns:1fr}nav a{padding:6px 2px;min-height:44px;justify-content:center}.trial{padding:5px 3%;font-size:1rem;line-height:1.5}.brand img{width:34px;height:34px}}
+@media(max-width:680px){.beliefs{grid-template-columns:1fr}nav a{padding:6px 2px;min-height:44px;justify-content:center}.brand img{width:34px;height:34px}}
 @media(max-width:420px){
   .picker{grid-template-columns:minmax(0,1fr)}
   .grid{grid-template-columns:1fr}
@@ -251,7 +251,7 @@ cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
  .call-guide .btn,.call-guide button{display:block;width:100%;text-align:center}
 }
 @media print{
- .track:has(#paper)>:not(#paper),.trial{display:none}
+ .track:has(#paper)>:not(#paper){display:none}
  #paper{display:block}
  #paper h2{break-after:avoid}
  #paper p{break-inside:avoid}
@@ -299,3 +299,7 @@ cite{display:block;font-style:normal;font-size:1.125rem;color:var(--muted)}
  #tools{grid-template-columns:repeat(2,minmax(0,1fr))}
  #tools label:last-child{display:none}
 }
+/* 頁尾的連結與按鈕外觀一致 */
+.footlinks{flex-basis:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px}
+.footlinks a,.footlinks button{display:inline-flex;align-items:center;min-height:48px;margin:0;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-weight:normal;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.footlinks a:hover,.footlinks button:hover{background:none;color:var(--rust)}

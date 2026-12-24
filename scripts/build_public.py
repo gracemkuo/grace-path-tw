@@ -84,9 +84,6 @@ def main() -> None:
     )
     assert html.count('</title>') == 1
     html = html.replace('</title>', '</title>' + meta)
-    trial = '<div class="trial">試用版，以受理單位為準。急需幫忙撥 <a href="tel:1957">1957</a></div>'
-    assert html.count('<body>') == 1
-    html = html.replace('<body>', '<body>' + trial)
     html = re.sub(r'<a href="#desk"[^>]*>顧問工作台 ↗</a>\s*', '', html)
     html = html.replace('<script src="story.js"></script>',
                         '<script src="about.js"></script><script src="story.js"></script>')
